@@ -16,6 +16,7 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QToolButton>
+#include <QMouseEvent>
 #include <QListView>
 #include <QKeyEvent>
 #include <QScreen>
@@ -189,31 +190,35 @@ int main(int argc, char **argv)
         auto *newPage = qobject_cast<BrowserPage *>(tabs->widget(tabs->count() - 1));
         CHECK(newPage && newPage->activePane()->currentPath() == mp);
 
-        // Places shows it under "Mounted images" with an eject button
-        auto findEject = [&]() -> QToolButton * {
-            auto *places = w.findChild<QListWidget *>();
-            for (QToolButton *b : places->findChildren<QToolButton *>())
-                if (b->toolTip() == QStringLiteral("Unmount Image")) {
-                    for (QToolButton *o : b->parentWidget()->findChildren<QToolButton *>())
-                        if (o->text() == QStringLiteral("Prueba GUI.sfs")) return b;
-                }
+        // Places shows it under "Mounted images" as a plain row (1.0.14: no
+        // QToolButton box, like GTK3) with the eject icon at the right end.
+        auto *places = w.findChild<QListWidget *>();
+        auto findRow = [&]() -> QListWidgetItem * {
+            for (int i = 0; i < places->count(); ++i)
+                if (places->item(i)->text() == QStringLiteral("Prueba GUI.sfs")) return places->item(i);
             return nullptr;
         };
-        QToolButton *eject = nullptr;
-        for (int i = 0; i < 300 && !(eject = findEject()); ++i) pump(20);
-        CHECK(eject != nullptr);
+        QListWidgetItem *row = nullptr;
+        for (int i = 0; i < 300 && !(row = findRow()); ++i) pump(20);
+        CHECK(row != nullptr);
+        CHECK(places->findChildren<QToolButton *>().isEmpty());
         bool header = false;
-        auto *places = w.findChild<QListWidget *>();
         for (int i = 0; i < places->count(); ++i)
             if (places->item(i)->text() == QStringLiteral("Mounted images")) header = true;
         CHECK(header);
-        if (eject) {
-            eject->click();
+        if (row) {
+            const QRect r = places->visualItemRect(row);
+            const QPointF at(r.right() - 6 - 8, r.center().y());
+            const QPointF global = places->viewport()->mapToGlobal(at);
+            QMouseEvent press(QEvent::MouseButtonPress, at, global, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QMouseEvent release(QEvent::MouseButtonRelease, at, global, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(places->viewport(), &press);
+            QApplication::sendEvent(places->viewport(), &release);
             for (int i = 0; i < 300 && !ImageMounter::mountedPoint(sfs).isEmpty(); ++i) pump(20);
             CHECK(ImageMounter::mountedPoint(sfs).isEmpty());
             CHECK(!ImageMounter::detail::mountpointIsActive(mp));
-            for (int i = 0; i < 300 && findEject(); ++i) pump(20);
-            CHECK(findEject() == nullptr); // the row disappears
+            for (int i = 0; i < 300 && findRow(); ++i) pump(20);
+            CHECK(findRow() == nullptr); // the row disappears
         }
         CHECK(dialogs.isEmpty());
     } else {

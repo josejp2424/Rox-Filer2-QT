@@ -764,16 +764,32 @@ Destinació: %2</translation>
     <context>
         <name>HoverPreview</name>
         <message>
-            <source>mpv is not installed: audio/video preview on hover is unavailable.</source>
-            <translation>mpv no està instal·lat: no hi ha previsualització d’àudio/vídeo en passar-hi el cursor.</translation>
+            <source>This session cannot show video in the preview box: video files are previewed as sound only.</source>
+            <translation>Aquesta sessió no pot mostrar vídeo al quadre de previsualització: els vídeos es previsualitzen només amb so.</translation>
         </message>
         <message>
-            <source>Wayland session: video files are previewed as audio only.</source>
-            <translation>Sessió Wayland: els vídeos només es previsualitzen com a àudio.</translation>
+            <source>mpv is not installed: audio preview on hover is unavailable.</source>
+            <translation>mpv no està instal·lat: la previsualització d&apos;àudio en passar el punter no està disponible.</translation>
         </message>
     </context>
     <context>
         <name>MainWindow</name>
+        <message>
+            <source>Preview video when the pointer rests on a file (requires mpv)</source>
+            <translation>Previsualitza el vídeo quan el punter es manté sobre un fitxer (cal mpv)</translation>
+        </message>
+        <message>
+            <source>Video preview is an addition of the Qt edition and is off by default. The video plays with sound in a small box next to the pointer and stops when the pointer moves away. On Wayland, and in root windows that play through run-as-spot, video files are previewed as sound only.</source>
+            <translation>La previsualització de vídeo és un afegit de l&apos;edició Qt i ve desactivada. El vídeo es reprodueix amb so en un quadre petit al costat del punter i s&apos;atura quan el punter es mou. A Wayland, i a les finestres de root que reprodueixen mitjançant run-as-spot, els vídeos es previsualitzen només amb so.</translation>
+        </message>
+        <message>
+            <source>New Rox-Filer2-QT instances:</source>
+            <translation>Noves instàncies de Rox-Filer2-QT:</translation>
+        </message>
+        <message>
+            <source>New Tab: folders opened from other programs, from the command line or in a new window appear as tabs of the first window. The New Window menu command always opens a separate window.</source>
+            <translation>Pestanya nova: les carpetes obertes des d&apos;altres programes, des de la línia d&apos;ordres o en una finestra nova apareixen com a pestanyes de la primera finestra. L&apos;ordre de menú Finestra nova sempre obre una finestra separada.</translation>
+        </message>
         <message>
             <source>Select All</source>
             <translation>Selecciona-ho tot</translation>
@@ -1183,12 +1199,12 @@ Destinació: %2</translation>
             <translation>Quant a ROX-Filer2-QT</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Qt6 file manager for &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Gestor de fitxers Qt6 per a &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Qt6 file manager and desktop.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Gestor de fitxers i escriptori Qt6.&lt;/p&gt;</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Built with Essora Qt %1, exclusive to SonicDE.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Compilat amb Essora Qt %1, exclusiu per a SonicDE.&lt;br&gt;Tema d’icones: essora-dark-teal.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Built with Essora Qt %1.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Compilat amb Essora Qt %1.&lt;br&gt;Tema d’icones: essora-dark-teal.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>&lt;p&gt;Based on ROX-Filer2 and distributed under its free software license.&lt;/p&gt;</source>
@@ -1223,8 +1239,8 @@ Destinació: %2</translation>
             <translation>Mostra miniatures de les imatges</translation>
         </message>
         <message>
-            <source>Play audio and video when the pointer rests on a file (requires mpv)</source>
-            <translation>Reprodueix àudio i vídeo quan el punter s'atura sobre un fitxer (cal mpv)</translation>
+            <source>Preview audio when the pointer rests on a file (requires mpv)</source>
+            <translation>Previsualitza l’àudio quan el punter es manté sobre un fitxer (cal mpv)</translation>
         </message>
         <message>
             <source>ROX-Filer2-QT (ROOT)</source>
@@ -1465,6 +1481,18 @@ Destinació: %2</translation>
         <message>
             <source>Show mounted image icons (ISO, SFS, IMG)</source>
             <translation>Mostra les icones de les imatges muntades (ISO, SFS, IMG)</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>Força el mode SonicDE (només icones de discs)</translation>
+        </message>
+        <message>
+            <source>OFF: ROX manages the full Qt6 desktop when started with --desktop, regardless of SonicDE being installed. ON: only partition and drive icons are shown; ROX does not manage the wallpaper. Changing modes takes effect for running ROX processes.</source>
+            <translation>DESACTIVAT: ROX gestiona l’escriptori Qt6 complet amb --desktop, encara que SonicDE estigui instal·lat. ACTIVAT: només mostra particions i discs; ROX no gestiona el fons. Els canvis afecten els processos de ROX en execució.</translation>
+        </message>
+        <message>
+            <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
+            <translation>En mode SonicDE, les icones s’executen en un procés separat. Per a l’escriptori Qt6 complet, desactiveu aquest mode i inicieu rox-filer2-qt --desktop des de Fluxbox2-Qt. Només X11/XLibre.</translation>
         </message>
     </context>
     <context>
@@ -2137,6 +2165,436 @@ Total: %3 (%4 bytes)</translation>
         <message>
             <source>Unable to unmount image '%1': %2</source>
             <translation>No s'ha pogut desmuntar la imatge '%1': %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopShell</name>
+        <message>
+            <source>Add an application</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add application…</source>
+            <translation>Afegeix una aplicació…</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>Aparença</translation>
+        </message>
+        <message>
+            <source>Application launchers (*.desktop)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Arrange icons</source>
+            <translation>Organitza les icones</translation>
+        </message>
+        <message>
+            <source>Background color…</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Base color</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Bottom left</source>
+            <translation>A baix a l’esquerra</translation>
+        </message>
+        <message>
+            <source>Bottom right</source>
+            <translation>A baix a la dreta</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>Navegador</translation>
+        </message>
+        <message>
+            <source>Browse…</source>
+            <translation>Navega…</translation>
+        </message>
+        <message>
+            <source>Center</source>
+            <translation>Centra</translation>
+        </message>
+        <message>
+            <source>Change icon…</source>
+            <translation>Canvia la icona…</translation>
+        </message>
+        <message>
+            <source>Change wallpaper…</source>
+            <translation>Canvia el fons de pantalla…</translation>
+        </message>
+        <message>
+            <source>Choose icon</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Choose wallpaper</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Copia</translation>
+        </message>
+        <message>
+            <source>Could not create this folder.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not launch: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not open: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not rename this item.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop file operation</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop preferences…</source>
+            <translation>Preferències de l’escriptori…</translation>
+        </message>
+        <message>
+            <source>Desktop wallpaper</source>
+            <translation>Fons de l’escriptori</translation>
+        </message>
+        <message>
+            <source>Drive icon position</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drive layout</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drop files on Desktop</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Error</translation>
+        </message>
+        <message>
+            <source>Fill</source>
+            <translation>Omple</translation>
+        </message>
+        <message>
+            <source>Fit</source>
+            <translation>Ajusta</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>Inici</translation>
+        </message>
+        <message>
+            <source>Horizontal</source>
+            <translation>Horitzontal</translation>
+        </message>
+        <message>
+            <source>How would you like to add these files to the Desktop?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Icon size</source>
+            <translation>Mida de les icones</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>Imatge</translation>
+        </message>
+        <message>
+            <source>Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Invalid name</source>
+            <translation>Nom no vàlid</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>Enllaç</translation>
+        </message>
+        <message>
+            <source>Mount</source>
+            <translation>Munta</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Mou</translation>
+        </message>
+        <message>
+            <source>Move %1 selected items to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move '%1' to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move to Trash</source>
+            <translation>Mou a la paperera</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>New folder</source>
+            <translation>Carpeta nova</translation>
+        </message>
+        <message>
+            <source>New folder…</source>
+            <translation>Carpeta nova…</translation>
+        </message>
+        <message>
+            <source>New name</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application handles the Trash URL.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application is associated with this file.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Only local files can be dropped on the desktop.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Obre</translation>
+        </message>
+        <message>
+            <source>Open Desktop folder</source>
+            <translation>Obre la carpeta de l’escriptori</translation>
+        </message>
+        <message>
+            <source>Open icons with a single click</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>Enganxa</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-Qt Desktop preferences</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Actualitza</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>Canvia el nom</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>Canvia el nom…</translation>
+        </message>
+        <message>
+            <source>Show Browser</source>
+            <translation>Mostra el navegador</translation>
+        </message>
+        <message>
+            <source>Show Home</source>
+            <translation>Mostra Inici</translation>
+        </message>
+        <message>
+            <source>Show Terminal</source>
+            <translation>Mostra el terminal</translation>
+        </message>
+        <message>
+            <source>Show Trash</source>
+            <translation>Mostra la paperera</translation>
+        </message>
+        <message>
+            <source>Show disk and image icons</source>
+            <translation>Mostra les icones de discs i imatges</translation>
+        </message>
+        <message>
+            <source>Show internal drives</source>
+            <translation>Mostra unitats internes</translation>
+        </message>
+        <message>
+            <source>Show removable drives</source>
+            <translation>Mostra unitats extraïbles</translation>
+        </message>
+        <message>
+            <source>Snap icons to grid</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Stretch</source>
+            <translation>Estira</translation>
+        </message>
+        <message>
+            <source>Terminal</source>
+            <translation>Terminal</translation>
+        </message>
+        <message>
+            <source>The launcher already exists or cannot be copied.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The name must not contain a slash.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The selected image cannot be opened.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Mosaic</translation>
+        </message>
+        <message>
+            <source>Top left</source>
+            <translation>A dalt a l’esquerra</translation>
+        </message>
+        <message>
+            <source>Top right</source>
+            <translation>A dalt a la dreta</translation>
+        </message>
+        <message>
+            <source>Trash</source>
+            <translation>Paperera</translation>
+        </message>
+        <message>
+            <source>Unable to launch</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unable to open</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unmount</source>
+            <translation>Desmunta</translation>
+        </message>
+        <message>
+            <source>Use default icon</source>
+            <translation>Usa la icona predeterminada</translation>
+        </message>
+        <message>
+            <source>Vertical</source>
+            <translation>Vertical</translation>
+        </message>
+        <message>
+            <source>Wallpaper</source>
+            <translation>Fons de pantalla</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>Força el mode SonicDE (només icones de discs)</translation>
+        </message>
+        <message>
+            <source>Arrange partition icons automatically (avoid overlap)</source>
+            <translation>Organitza automàticament les icones de partició (evita solapaments)</translation>
+        </message>
+        <message>
+            <source>Place partition icons as one group (same layout as Rox-Filer2 GTK3)</source>
+            <translation>Col·loca les icones de particions com un grup (igual que Rox-Filer2 GTK3)</translation>
+        </message>
+        <message>
+            <source>Drive cell width</source>
+            <translation>Amplada de cel·la d’unitat</translation>
+        </message>
+        <message>
+            <source>Drive cell height</source>
+            <translation>Alçada de cel·la d’unitat</translation>
+        </message>
+        <message>
+            <source>Drive horizontal offset</source>
+            <translation>Desplaçament horitzontal d’unitats</translation>
+        </message>
+        <message>
+            <source>Drive vertical offset</source>
+            <translation>Desplaçament vertical d’unitats</translation>
+        </message>
+        <message>
+            <source>Click a wallpaper to apply it (images in %1)</source>
+            <translation>Feu clic en un fons per aplicar-lo (imatges a %1)</translation>
+        </message>
+        <message>
+            <source>Choose image…</source>
+            <translation>Tria una imatge…</translation>
+        </message>
+        <message>
+            <source>No images found in %1.</source>
+            <translation>No s’ha trobat cap imatge a %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxController</name>
+        <message>
+            <source>Rox-Filer2-QT</source>
+            <translation>Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>File doesn&apos;t exist, or I can&apos;t access it:
+%1</source>
+            <translation>El fitxer no existeix o no s&apos;hi pot accedir:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not open:
+%1</source>
+            <translation>No s&apos;ha pogut obrir:
+%1</translation>
+        </message>
+        <message>
+            <source>&apos;%1&apos; is not a valid URI</source>
+            <translation>&apos;%1&apos; no és un URI vàlid</translation>
+        </message>
+        <message>
+            <source>Non-local URL %1</source>
+            <translation>URL no local %1</translation>
+        </message>
+        <message>
+            <source>%1 not accessable</source>
+            <translation>%1 no és accessible</translation>
+        </message>
+        <message>
+            <source>%1: no handler for %2</source>
+            <translation>%1: cap gestor per a %2</translation>
+        </message>
+        <message>
+            <source>Unknown style &apos;%1&apos;</source>
+            <translation>Estil desconegut &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown details type &apos;%1&apos;</source>
+            <translation>Tipus de detalls desconegut &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown sorting type &apos;%1&apos;</source>
+            <translation>Tipus d&apos;ordenació desconegut &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>%1 is not implemented in Rox-Filer2-QT yet</source>
+            <translation>%1 encara no està implementat a Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>Attempt to invoke unknown SOAP method &apos;%1&apos;</source>
+            <translation>Intent d&apos;invocar el mètode SOAP desconegut &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Running as user &apos;%1&apos;</source>
+            <translation>S&apos;executa com a usuari &apos;%1&apos;</translation>
         </message>
     </context>
 </TS>

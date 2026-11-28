@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ROX-Filer2-Qt Desktop
+Comment=Native Qt6 desktop for X11/XLibre (Fluxbox2-Qt)
+Comment[es]=Escritorio Qt6 nativo para X11/XLibre (Fluxbox2-Qt)
+Exec=rox-filer2-qt --desktop
+Icon=rox-filer2-qt
+Categories=Utility;FileManager;
+Terminal=false
+StartupNotify=false
+NoDisplay=true

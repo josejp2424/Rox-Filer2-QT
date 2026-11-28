@@ -764,16 +764,32 @@ Destination : %2</translation>
     <context>
         <name>HoverPreview</name>
         <message>
-            <source>mpv is not installed: audio/video preview on hover is unavailable.</source>
-            <translation>mpv n’est pas installé : aperçu audio/vidéo au survol indisponible.</translation>
+            <source>This session cannot show video in the preview box: video files are previewed as sound only.</source>
+            <translation>Cette session ne peut pas afficher de vidéo dans le cadre d&apos;aperçu : les vidéos sont prévisualisées avec le son seulement.</translation>
         </message>
         <message>
-            <source>Wayland session: video files are previewed as audio only.</source>
-            <translation>Session Wayland : les vidéos sont prévisualisées en audio uniquement.</translation>
+            <source>mpv is not installed: audio preview on hover is unavailable.</source>
+            <translation>mpv n&apos;est pas installé : l&apos;aperçu audio au survol n&apos;est pas disponible.</translation>
         </message>
     </context>
     <context>
         <name>MainWindow</name>
+        <message>
+            <source>Preview video when the pointer rests on a file (requires mpv)</source>
+            <translation>Prévisualiser la vidéo lorsque le pointeur reste sur un fichier (nécessite mpv)</translation>
+        </message>
+        <message>
+            <source>Video preview is an addition of the Qt edition and is off by default. The video plays with sound in a small box next to the pointer and stops when the pointer moves away. On Wayland, and in root windows that play through run-as-spot, video files are previewed as sound only.</source>
+            <translation>L&apos;aperçu vidéo est un ajout de l&apos;édition Qt, désactivé par défaut. La vidéo est lue avec le son dans un petit cadre à côté du pointeur et s&apos;arrête quand le pointeur bouge. Sous Wayland, et dans les fenêtres root qui lisent via run-as-spot, les vidéos sont prévisualisées avec le son seulement.</translation>
+        </message>
+        <message>
+            <source>New Rox-Filer2-QT instances:</source>
+            <translation>Nouvelles instances de Rox-Filer2-QT :</translation>
+        </message>
+        <message>
+            <source>New Tab: folders opened from other programs, from the command line or in a new window appear as tabs of the first window. The New Window menu command always opens a separate window.</source>
+            <translation>Nouvel onglet : les dossiers ouverts depuis d&apos;autres programmes, depuis la ligne de commande ou dans une nouvelle fenêtre apparaissent comme onglets de la première fenêtre. La commande de menu Nouvelle fenêtre ouvre toujours une fenêtre séparée.</translation>
+        </message>
         <message>
             <source>Select All</source>
             <translation>Tout sélectionner</translation>
@@ -1183,12 +1199,12 @@ Destination : %2</translation>
             <translation>À propos de ROX-Filer2-QT</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Qt6 file manager for &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Gestionnaire de fichiers Qt6 pour &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Qt6 file manager and desktop.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Gestionnaire de fichiers et bureau Qt6.&lt;/p&gt;</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Built with Essora Qt %1, exclusive to SonicDE.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Compilé avec Essora Qt %1, exclusif à SonicDE.&lt;br&gt;Thème d’icônes: essora-dark-teal.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Built with Essora Qt %1.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Compilé avec Essora Qt %1.&lt;br&gt;Thème d’icônes: essora-dark-teal.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>&lt;p&gt;Based on ROX-Filer2 and distributed under its free software license.&lt;/p&gt;</source>
@@ -1223,8 +1239,8 @@ Destination : %2</translation>
             <translation>Afficher les miniatures des images</translation>
         </message>
         <message>
-            <source>Play audio and video when the pointer rests on a file (requires mpv)</source>
-            <translation>Lire l'audio et la vidéo lorsque le pointeur reste sur un fichier (nécessite mpv)</translation>
+            <source>Preview audio when the pointer rests on a file (requires mpv)</source>
+            <translation>Prévisualiser l’audio lorsque le pointeur reste sur un fichier (nécessite mpv)</translation>
         </message>
         <message>
             <source>ROX-Filer2-QT (ROOT)</source>
@@ -1465,6 +1481,18 @@ Destination : %2</translation>
         <message>
             <source>Show mounted image icons (ISO, SFS, IMG)</source>
             <translation>Afficher les icônes des images montées (ISO, SFS, IMG)</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>Forcer le mode SonicDE (icônes des disques uniquement)</translation>
+        </message>
+        <message>
+            <source>OFF: ROX manages the full Qt6 desktop when started with --desktop, regardless of SonicDE being installed. ON: only partition and drive icons are shown; ROX does not manage the wallpaper. Changing modes takes effect for running ROX processes.</source>
+            <translation>DÉSACTIVÉ : ROX gère le bureau Qt6 complet avec --desktop, même si SonicDE est installé. ACTIVÉ : seules les icônes des partitions et disques s’affichent ; ROX ne gère pas le fond d’écran. Le changement affecte les processus ROX en cours.</translation>
+        </message>
+        <message>
+            <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
+            <translation>En mode SonicDE, les icônes s’exécutent dans un processus séparé. Pour utiliser le bureau Qt6 complet, désactivez ce mode et lancez rox-filer2-qt --desktop depuis Fluxbox2-Qt. X11/XLibre uniquement.</translation>
         </message>
     </context>
     <context>
@@ -2137,6 +2165,436 @@ Total : %3 (%4 octets)</translation>
         <message>
             <source>Unable to unmount image '%1': %2</source>
             <translation>Impossible de démonter l’image '%1': %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopShell</name>
+        <message>
+            <source>Add an application</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add application…</source>
+            <translation>Ajouter une application…</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>Apparence</translation>
+        </message>
+        <message>
+            <source>Application launchers (*.desktop)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Arrange icons</source>
+            <translation>Organiser les icônes</translation>
+        </message>
+        <message>
+            <source>Background color…</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Base color</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Bottom left</source>
+            <translation>En bas à gauche</translation>
+        </message>
+        <message>
+            <source>Bottom right</source>
+            <translation>En bas à droite</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>Navigateur</translation>
+        </message>
+        <message>
+            <source>Browse…</source>
+            <translation>Parcourir…</translation>
+        </message>
+        <message>
+            <source>Center</source>
+            <translation>Centrer</translation>
+        </message>
+        <message>
+            <source>Change icon…</source>
+            <translation>Changer l’icône…</translation>
+        </message>
+        <message>
+            <source>Change wallpaper…</source>
+            <translation>Changer le fond d’écran…</translation>
+        </message>
+        <message>
+            <source>Choose icon</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Choose wallpaper</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Copier</translation>
+        </message>
+        <message>
+            <source>Could not create this folder.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not launch: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not open: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not rename this item.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop file operation</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop preferences…</source>
+            <translation>Préférences du bureau…</translation>
+        </message>
+        <message>
+            <source>Desktop wallpaper</source>
+            <translation>Fond d’écran du bureau</translation>
+        </message>
+        <message>
+            <source>Drive icon position</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drive layout</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drop files on Desktop</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Erreur</translation>
+        </message>
+        <message>
+            <source>Fill</source>
+            <translation>Remplir</translation>
+        </message>
+        <message>
+            <source>Fit</source>
+            <translation>Ajuster</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>Accueil</translation>
+        </message>
+        <message>
+            <source>Horizontal</source>
+            <translation>Horizontal</translation>
+        </message>
+        <message>
+            <source>How would you like to add these files to the Desktop?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Icon size</source>
+            <translation>Taille des icônes</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>Image</translation>
+        </message>
+        <message>
+            <source>Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Invalid name</source>
+            <translation>Nom invalide</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>Lien</translation>
+        </message>
+        <message>
+            <source>Mount</source>
+            <translation>Monter</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Déplacer</translation>
+        </message>
+        <message>
+            <source>Move %1 selected items to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move '%1' to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move to Trash</source>
+            <translation>Mettre à la corbeille</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>New folder</source>
+            <translation>Nouveau dossier</translation>
+        </message>
+        <message>
+            <source>New folder…</source>
+            <translation>Nouveau dossier…</translation>
+        </message>
+        <message>
+            <source>New name</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application handles the Trash URL.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application is associated with this file.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Only local files can be dropped on the desktop.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ouvrir</translation>
+        </message>
+        <message>
+            <source>Open Desktop folder</source>
+            <translation>Ouvrir le dossier Bureau</translation>
+        </message>
+        <message>
+            <source>Open icons with a single click</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>Coller</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-Qt Desktop preferences</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Actualiser</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>Renommer</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>Renommer…</translation>
+        </message>
+        <message>
+            <source>Show Browser</source>
+            <translation>Afficher Navigateur</translation>
+        </message>
+        <message>
+            <source>Show Home</source>
+            <translation>Afficher Accueil</translation>
+        </message>
+        <message>
+            <source>Show Terminal</source>
+            <translation>Afficher Terminal</translation>
+        </message>
+        <message>
+            <source>Show Trash</source>
+            <translation>Afficher Corbeille</translation>
+        </message>
+        <message>
+            <source>Show disk and image icons</source>
+            <translation>Afficher les disques et images</translation>
+        </message>
+        <message>
+            <source>Show internal drives</source>
+            <translation>Afficher les lecteurs internes</translation>
+        </message>
+        <message>
+            <source>Show removable drives</source>
+            <translation>Afficher les lecteurs amovibles</translation>
+        </message>
+        <message>
+            <source>Snap icons to grid</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Stretch</source>
+            <translation>Étirer</translation>
+        </message>
+        <message>
+            <source>Terminal</source>
+            <translation>Terminal</translation>
+        </message>
+        <message>
+            <source>The launcher already exists or cannot be copied.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The name must not contain a slash.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The selected image cannot be opened.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Mosaïque</translation>
+        </message>
+        <message>
+            <source>Top left</source>
+            <translation>En haut à gauche</translation>
+        </message>
+        <message>
+            <source>Top right</source>
+            <translation>En haut à droite</translation>
+        </message>
+        <message>
+            <source>Trash</source>
+            <translation>Corbeille</translation>
+        </message>
+        <message>
+            <source>Unable to launch</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unable to open</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unmount</source>
+            <translation>Démonter</translation>
+        </message>
+        <message>
+            <source>Use default icon</source>
+            <translation>Utiliser l’icône par défaut</translation>
+        </message>
+        <message>
+            <source>Vertical</source>
+            <translation>Vertical</translation>
+        </message>
+        <message>
+            <source>Wallpaper</source>
+            <translation>Fond d’écran</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>Forcer le mode SonicDE (icônes des disques uniquement)</translation>
+        </message>
+        <message>
+            <source>Arrange partition icons automatically (avoid overlap)</source>
+            <translation>Disposer automatiquement les icônes des partitions (éviter les chevauchements)</translation>
+        </message>
+        <message>
+            <source>Place partition icons as one group (same layout as Rox-Filer2 GTK3)</source>
+            <translation>Placer les icônes de partitions en un seul groupe (comme Rox-Filer2 GTK3)</translation>
+        </message>
+        <message>
+            <source>Drive cell width</source>
+            <translation>Largeur de cellule des unités</translation>
+        </message>
+        <message>
+            <source>Drive cell height</source>
+            <translation>Hauteur de cellule des unités</translation>
+        </message>
+        <message>
+            <source>Drive horizontal offset</source>
+            <translation>Décalage horizontal des unités</translation>
+        </message>
+        <message>
+            <source>Drive vertical offset</source>
+            <translation>Décalage vertical des unités</translation>
+        </message>
+        <message>
+            <source>Click a wallpaper to apply it (images in %1)</source>
+            <translation>Cliquez sur un fond d’écran pour l’appliquer (images dans %1)</translation>
+        </message>
+        <message>
+            <source>Choose image…</source>
+            <translation>Choisir une image…</translation>
+        </message>
+        <message>
+            <source>No images found in %1.</source>
+            <translation>Aucune image trouvée dans %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxController</name>
+        <message>
+            <source>Rox-Filer2-QT</source>
+            <translation>Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>File doesn&apos;t exist, or I can&apos;t access it:
+%1</source>
+            <translation>Ce fichier est inexistant ou inaccessible :
+%1</translation>
+        </message>
+        <message>
+            <source>Could not open:
+%1</source>
+            <translation>Impossible d&apos;ouvrir :
+%1</translation>
+        </message>
+        <message>
+            <source>&apos;%1&apos; is not a valid URI</source>
+            <translation>&apos;%1&apos; n&apos;est pas une URI valide</translation>
+        </message>
+        <message>
+            <source>Non-local URL %1</source>
+            <translation>URL non locale %1</translation>
+        </message>
+        <message>
+            <source>%1 not accessable</source>
+            <translation>%1 n&apos;est pas accessible</translation>
+        </message>
+        <message>
+            <source>%1: no handler for %2</source>
+            <translation>%1 : aucun gestionnaire pour %2</translation>
+        </message>
+        <message>
+            <source>Unknown style &apos;%1&apos;</source>
+            <translation>Style inconnu &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown details type &apos;%1&apos;</source>
+            <translation>Type de détails inconnu &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown sorting type &apos;%1&apos;</source>
+            <translation>Type de tri inconnu &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>%1 is not implemented in Rox-Filer2-QT yet</source>
+            <translation>%1 n&apos;est pas encore implémenté dans Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>Attempt to invoke unknown SOAP method &apos;%1&apos;</source>
+            <translation>Tentative d&apos;invoquer une méthode SOAP inconnue &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Running as user &apos;%1&apos;</source>
+            <translation>Exécution en tant qu&apos;utilisateur &apos;%1&apos;</translation>
         </message>
     </context>
 </TS>

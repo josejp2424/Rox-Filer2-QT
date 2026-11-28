@@ -772,16 +772,32 @@ Destination: %2</source>
     <context>
         <name>HoverPreview</name>
         <message>
-            <source>mpv is not installed: audio/video preview on hover is unavailable.</source>
-            <translation>لم يُثبّت mpv: معاينة الصوت والفيديو عند تمرير المؤشر غير متاحة.</translation>
+            <source>This session cannot show video in the preview box: video files are previewed as sound only.</source>
+            <translation>لا يمكن لهذه الجلسة عرض الفيديو في إطار المعاينة: تتم معاينة ملفات الفيديو بالصوت فقط.</translation>
         </message>
         <message>
-            <source>Wayland session: video files are previewed as audio only.</source>
-            <translation>جلسة Wayland: تُعاين ملفات الفيديو كصوت فقط.</translation>
+            <source>mpv is not installed: audio preview on hover is unavailable.</source>
+            <translation>برنامج mpv غير مثبّت: معاينة الصوت عند تمرير المؤشر غير متاحة.</translation>
         </message>
     </context>
     <context>
         <name>MainWindow</name>
+        <message>
+            <source>Preview video when the pointer rests on a file (requires mpv)</source>
+            <translation>معاينة الفيديو عند بقاء المؤشر فوق ملف (يتطلب mpv)</translation>
+        </message>
+        <message>
+            <source>Video preview is an addition of the Qt edition and is off by default. The video plays with sound in a small box next to the pointer and stops when the pointer moves away. On Wayland, and in root windows that play through run-as-spot, video files are previewed as sound only.</source>
+            <translation>معاينة الفيديو إضافة خاصة بنسخة Qt وهي معطّلة افتراضيًا. يُعرض الفيديو مع الصوت في إطار صغير بجانب المؤشر ويتوقف عند تحريك المؤشر. في Wayland، وفي نوافذ الجذر التي تشغّل عبر run-as-spot، تتم معاينة ملفات الفيديو بالصوت فقط.</translation>
+        </message>
+        <message>
+            <source>New Rox-Filer2-QT instances:</source>
+            <translation>نُسخ Rox-Filer2-QT الجديدة:</translation>
+        </message>
+        <message>
+            <source>New Tab: folders opened from other programs, from the command line or in a new window appear as tabs of the first window. The New Window menu command always opens a separate window.</source>
+            <translation>علامة تبويب جديدة: المجلدات المفتوحة من برامج أخرى أو من سطر الأوامر أو في نافذة جديدة تظهر كعلامات تبويب في النافذة الأولى. أمر القائمة «نافذة جديدة» يفتح دائمًا نافذة منفصلة.</translation>
+        </message>
         <message>
             <source>Select All</source>
             <translation>تحديد الكل</translation>
@@ -1191,12 +1207,12 @@ Destination: %2</source>
             <translation>حول ROX-Filer2-QT</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Qt6 file manager for &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;مدير ملفات Qt6 لـ &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Qt6 file manager and desktop.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;مدير ملفات وسطح مكتب Qt6.&lt;/p&gt;</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Built with Essora Qt %1, exclusive to SonicDE.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;تم البناء باستخدام Essora Qt %1 الحصري لسطح مكتب SonicDE.&lt;br&gt;سمة الأيقونات: essora-dark-teal.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Built with Essora Qt %1.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;تم البناء باستخدام Essora Qt %1.&lt;br&gt;سمة الأيقونات: essora-dark-teal.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>&lt;p&gt;Based on ROX-Filer2 and distributed under its free software license.&lt;/p&gt;</source>
@@ -1231,8 +1247,8 @@ Destination: %2</source>
             <translation>عرض الصور المصغرة للصور</translation>
         </message>
         <message>
-            <source>Play audio and video when the pointer rests on a file (requires mpv)</source>
-            <translation>تشغيل الصوت والفيديو عند توقف المؤشر فوق ملف (يتطلب mpv)</translation>
+            <source>Preview audio when the pointer rests on a file (requires mpv)</source>
+            <translation>معاينة الصوت عند بقاء المؤشر فوق ملف (يتطلب mpv)</translation>
         </message>
         <message>
             <source>ROX-Filer2-QT (ROOT)</source>
@@ -1473,6 +1489,18 @@ Destination: %2</source>
         <message>
             <source>Show mounted image icons (ISO, SFS, IMG)</source>
             <translation>إظهار أيقونات صور الأقراص المركّبة (ISO وSFS وIMG)</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>فرض وضع SonicDE (أيقونات الأقراص فقط)</translation>
+        </message>
+        <message>
+            <source>OFF: ROX manages the full Qt6 desktop when started with --desktop, regardless of SonicDE being installed. ON: only partition and drive icons are shown; ROX does not manage the wallpaper. Changing modes takes effect for running ROX processes.</source>
+            <translation>إيقاف: يدير ROX سطح مكتب Qt6 بالكامل باستخدام --desktop حتى عند تثبيت SonicDE. تشغيل: تظهر أيقونات الأقسام والأقراص فقط، ولا يدير ROX الخلفية. يسري التغيير على عمليات ROX الجارية.</translation>
+        </message>
+        <message>
+            <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
+            <translation>في وضع SonicDE تعمل الأيقونات في عملية منفصلة. لاستخدام سطح مكتب Qt6 الكامل، عطّل هذا الوضع وشغّل rox-filer2-qt --desktop من Fluxbox2-Qt. يعمل مع X11/XLibre فقط.</translation>
         </message>
     </context>
     <context>
@@ -2145,6 +2173,436 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Unable to unmount image '%1': %2</source>
             <translation>تعذر إلغاء تركيب الصورة '%1': %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopShell</name>
+        <message>
+            <source>Add an application</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add application…</source>
+            <translation>إضافة تطبيق…</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>المظهر</translation>
+        </message>
+        <message>
+            <source>Application launchers (*.desktop)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Arrange icons</source>
+            <translation>ترتيب الأيقونات</translation>
+        </message>
+        <message>
+            <source>Background color…</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Base color</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Bottom left</source>
+            <translation>أسفل اليسار</translation>
+        </message>
+        <message>
+            <source>Bottom right</source>
+            <translation>أسفل اليمين</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>المتصفح</translation>
+        </message>
+        <message>
+            <source>Browse…</source>
+            <translation>تصفح…</translation>
+        </message>
+        <message>
+            <source>Center</source>
+            <translation>توسيط</translation>
+        </message>
+        <message>
+            <source>Change icon…</source>
+            <translation>تغيير الأيقونة…</translation>
+        </message>
+        <message>
+            <source>Change wallpaper…</source>
+            <translation>تغيير الخلفية…</translation>
+        </message>
+        <message>
+            <source>Choose icon</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Choose wallpaper</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>نسخ</translation>
+        </message>
+        <message>
+            <source>Could not create this folder.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not launch: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not open: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not rename this item.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop file operation</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop preferences…</source>
+            <translation>تفضيلات سطح المكتب…</translation>
+        </message>
+        <message>
+            <source>Desktop wallpaper</source>
+            <translation>خلفية سطح المكتب</translation>
+        </message>
+        <message>
+            <source>Drive icon position</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drive layout</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drop files on Desktop</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطأ</translation>
+        </message>
+        <message>
+            <source>Fill</source>
+            <translation>تعبئة</translation>
+        </message>
+        <message>
+            <source>Fit</source>
+            <translation>احتواء</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>المنزل</translation>
+        </message>
+        <message>
+            <source>Horizontal</source>
+            <translation>أفقي</translation>
+        </message>
+        <message>
+            <source>How would you like to add these files to the Desktop?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Icon size</source>
+            <translation>حجم الأيقونة</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>صورة</translation>
+        </message>
+        <message>
+            <source>Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Invalid name</source>
+            <translation>اسم غير صالح</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>رابط</translation>
+        </message>
+        <message>
+            <source>Mount</source>
+            <translation>تركيب</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>نقل</translation>
+        </message>
+        <message>
+            <source>Move %1 selected items to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move '%1' to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move to Trash</source>
+            <translation>نقل إلى المهملات</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>الاسم</translation>
+        </message>
+        <message>
+            <source>New folder</source>
+            <translation>مجلد جديد</translation>
+        </message>
+        <message>
+            <source>New folder…</source>
+            <translation>مجلد جديد…</translation>
+        </message>
+        <message>
+            <source>New name</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application handles the Trash URL.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application is associated with this file.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Only local files can be dropped on the desktop.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>فتح</translation>
+        </message>
+        <message>
+            <source>Open Desktop folder</source>
+            <translation>فتح مجلد سطح المكتب</translation>
+        </message>
+        <message>
+            <source>Open icons with a single click</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>لصق</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-Qt Desktop preferences</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>تحديث</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>إعادة تسمية</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>إعادة تسمية…</translation>
+        </message>
+        <message>
+            <source>Show Browser</source>
+            <translation>عرض المتصفح</translation>
+        </message>
+        <message>
+            <source>Show Home</source>
+            <translation>عرض المنزل</translation>
+        </message>
+        <message>
+            <source>Show Terminal</source>
+            <translation>عرض الطرفية</translation>
+        </message>
+        <message>
+            <source>Show Trash</source>
+            <translation>عرض المهملات</translation>
+        </message>
+        <message>
+            <source>Show disk and image icons</source>
+            <translation>عرض أيقونات الأقراص والصور</translation>
+        </message>
+        <message>
+            <source>Show internal drives</source>
+            <translation>إظهار الأقراص الداخلية</translation>
+        </message>
+        <message>
+            <source>Show removable drives</source>
+            <translation>إظهار الأقراص القابلة للإزالة</translation>
+        </message>
+        <message>
+            <source>Snap icons to grid</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Stretch</source>
+            <translation>تمديد</translation>
+        </message>
+        <message>
+            <source>Terminal</source>
+            <translation>الطرفية</translation>
+        </message>
+        <message>
+            <source>The launcher already exists or cannot be copied.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The name must not contain a slash.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The selected image cannot be opened.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>تكرار</translation>
+        </message>
+        <message>
+            <source>Top left</source>
+            <translation>أعلى اليسار</translation>
+        </message>
+        <message>
+            <source>Top right</source>
+            <translation>أعلى اليمين</translation>
+        </message>
+        <message>
+            <source>Trash</source>
+            <translation>المهملات</translation>
+        </message>
+        <message>
+            <source>Unable to launch</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unable to open</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unmount</source>
+            <translation>إلغاء التركيب</translation>
+        </message>
+        <message>
+            <source>Use default icon</source>
+            <translation>استخدام الأيقونة الافتراضية</translation>
+        </message>
+        <message>
+            <source>Vertical</source>
+            <translation>عمودي</translation>
+        </message>
+        <message>
+            <source>Wallpaper</source>
+            <translation>الخلفية</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>فرض وضع SonicDE (أيقونات الأقراص فقط)</translation>
+        </message>
+        <message>
+            <source>Arrange partition icons automatically (avoid overlap)</source>
+            <translation>ترتيب أيقونات الأقسام تلقائيًا (منع التداخل)</translation>
+        </message>
+        <message>
+            <source>Place partition icons as one group (same layout as Rox-Filer2 GTK3)</source>
+            <translation>ترتيب أيقونات الأقسام كمجموعة واحدة (مثل Rox-Filer2 GTK3)</translation>
+        </message>
+        <message>
+            <source>Drive cell width</source>
+            <translation>عرض خلية القرص</translation>
+        </message>
+        <message>
+            <source>Drive cell height</source>
+            <translation>ارتفاع خلية القرص</translation>
+        </message>
+        <message>
+            <source>Drive horizontal offset</source>
+            <translation>الإزاحة الأفقية للأقراص</translation>
+        </message>
+        <message>
+            <source>Drive vertical offset</source>
+            <translation>الإزاحة العمودية للأقراص</translation>
+        </message>
+        <message>
+            <source>Click a wallpaper to apply it (images in %1)</source>
+            <translation>انقر على خلفية لتطبيقها (الصور في %1)</translation>
+        </message>
+        <message>
+            <source>Choose image…</source>
+            <translation>اختر صورة…</translation>
+        </message>
+        <message>
+            <source>No images found in %1.</source>
+            <translation>لم يتم العثور على صور في %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxController</name>
+        <message>
+            <source>Rox-Filer2-QT</source>
+            <translation>Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>File doesn&apos;t exist, or I can&apos;t access it:
+%1</source>
+            <translation>الملف غير موجود، أو لا يمكن الوصول إليه:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not open:
+%1</source>
+            <translation>تعذّر الفتح:
+%1</translation>
+        </message>
+        <message>
+            <source>&apos;%1&apos; is not a valid URI</source>
+            <translation>&apos;%1&apos; ليس عنوان URI صالحًا</translation>
+        </message>
+        <message>
+            <source>Non-local URL %1</source>
+            <translation>عنوان URL غير محلي %1</translation>
+        </message>
+        <message>
+            <source>%1 not accessable</source>
+            <translation>لا يمكن الوصول إلى %1</translation>
+        </message>
+        <message>
+            <source>%1: no handler for %2</source>
+            <translation>%1: لا يوجد معالج لـ %2</translation>
+        </message>
+        <message>
+            <source>Unknown style &apos;%1&apos;</source>
+            <translation>نمط غير معروف &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown details type &apos;%1&apos;</source>
+            <translation>نوع تفاصيل غير معروف &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown sorting type &apos;%1&apos;</source>
+            <translation>نوع فرز غير معروف &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>%1 is not implemented in Rox-Filer2-QT yet</source>
+            <translation>%1 غير منفّذ في Rox-Filer2-QT بعد</translation>
+        </message>
+        <message>
+            <source>Attempt to invoke unknown SOAP method &apos;%1&apos;</source>
+            <translation>محاولة استدعاء طريقة SOAP غير معروفة &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Running as user &apos;%1&apos;</source>
+            <translation>يعمل بصفة المستخدم &apos;%1&apos;</translation>
         </message>
     </context>
 </TS>

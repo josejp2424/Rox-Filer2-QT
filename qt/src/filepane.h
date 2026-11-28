@@ -22,7 +22,8 @@ class FilePane final : public QWidget
 public:
     /* Requests that need the main window (menus, dialogs, bookmarks...). */
     enum class HostAction {
-        NewWindow,
+        NewWindow,          // ordinary navigation: follows New Window / New Tab
+        NewWindowExplicit,  // the "New Window" menu command: always a window
         EditLocation,
         FocusFilter,
         Options,
@@ -68,6 +69,17 @@ public:
 
     // Resize Window (Ctrl+E / double click on the background): the size the
     // file view would need to show every item, clamped to the screen.
+    // Used by RoxController for the command line: ROX run semantics of a
+    // folder that is an fstab mount point (mount it, then enter it).
+    void runItem(const QString &path) { openItem(path, false, Qt::LeftButton); }
+    void selectPathWhenLoaded(const QString &path);
+    // GTK3 rpc_OpenDir() optional arguments. Each returns false for a value
+    // GTK3 does not know (it reports "Unknown style/details/sorting type").
+    bool setRemoteStyle(const QString &style);
+    bool setRemoteDetails(const QString &details);
+    bool setRemoteSort(const QString &sort);
+    void setGlobFilter(const QString &pattern);   // empty: show everything
+
     QSize desiredViewSize() const;
     QSize currentViewSize() const;
     void requestResize();
@@ -143,7 +155,6 @@ private:
     void newDirectory();
     void newBlankFile();
     void newFromTemplate(const QString &templatePath);
-    void selectPathWhenLoaded(const QString &path);
     void trySelectPending();
 
     RoxFileModel *m_model = nullptr;

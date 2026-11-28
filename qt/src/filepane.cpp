@@ -16,6 +16,7 @@
 #include <QApplication>
 #include <QPoint>
 #include <QClipboard>
+#include <QCursor>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDragEnterEvent>
@@ -992,18 +993,38 @@ bool FilePane::eventFilter(QObject *watched, QEvent *event)
         if (path != m_hoverPath) {
             m_hoverPath = path;
             if (path.isEmpty())
-                HoverPreview::instance()->stopIfOwner(this);
+                HoverPreview::instance()->stopIfOwner(this, "pointer left the item");
             else
                 HoverPreview::instance()->consider(this, path, me->globalPosition().toPoint());
         }
         break;
     }
-    case QEvent::Leave:
+    case QEvent::Leave: {
+        // Showing the video preview box (a new top-level window) makes the
+        // view receive a Leave although the pointer did not move. Only a real
+        // leave stops the preview: the pointer outside the view or on another
+        // item. 1.0.14 stopped mpv here at once (black box, no sound).
+        QWidget *viewport = view->viewport();
+        const QPoint local = viewport->mapFromGlobal(QCursor::pos());
+        if (!m_hoverPath.isEmpty() && viewport->rect().contains(local)) {
+            const QModelIndex idx = view->indexAt(local);
+            const QString path = idx.isValid() ? m_model->filePath(sourceIndexForViewIndex(idx)) : QString();
+            if (path == m_hoverPath) {
+                qCDebug(roxHover) << "Leave ignored: the pointer is still on" << path;
+                break;
+            }
+        }
+        qCDebug(roxHover) << "view event" << event->type() << "stops the hover preview";
+        m_hoverPath.clear();
+        HoverPreview::instance()->stopIfOwner(this, "view event");
+        break;
+    }
     case QEvent::Wheel:
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick:
+        qCDebug(roxHover) << "view event" << event->type() << "stops the hover preview";
         m_hoverPath.clear();
-        HoverPreview::instance()->stopIfOwner(this);
+        HoverPreview::instance()->stopIfOwner(this, "view event");
         break;
     default:
         break;
@@ -1595,7 +1616,7 @@ void FilePane::fillWindowMenu(QMenu *m)
     });
     m->addAction(themeIcon("go-up"), tr("Parent, Same Window"), this, [this] { goUp(); });
     m->addAction(themeIcon("window-new"), tr("New Window"), this,
-                 [this] { emit hostRequest(HostAction::NewWindow, m_currentPath); });
+                 [this] { emit hostRequest(HostAction::NewWindowExplicit, m_currentPath); });
     m->addAction(m_actHome);
     m->addAction(themeIcon("bookmarks"), tr("Show Bookmarks"), this,
                  [this] { emit hostRequest(HostAction::ShowBookmarks, QString()); });
@@ -2071,4 +2092,90 @@ void FilePane::trySelectPending()
     view->selectionModel()->setCurrentIndex(idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     view->scrollTo(idx);
     m_pendingSelect.clear();
+}
+
+// GTK3 remote.c rpc_OpenDir(): Style = Small | Large | Huge | Automatic.
+bool FilePane::setRemoteStyle(const QString &style)
+{
+    int size = 0;
+    if (style.compare(QLatin1String("Small"), Qt::CaseInsensitive) == 0)
+        size = kIconSizes[0];
+    else if (style.compare(QLatin1String("Large"), Qt::CaseInsensitive) == 0)
+        size = kIconSizes[1];
+    else if (style.compare(QLatin1String("Huge"), Qt::CaseInsensitive) == 0)
+        size = kIconSizes[3];
+    else if (style.compare(QLatin1String("Automatic"), Qt::CaseInsensitive) != 0)
+        return false;
+    if (size == 0) {
+        m_autoSize = true;
+        if (m_actAutoSize) m_actAutoSize->setChecked(true);
+        autoSizeIfNeeded();
+        return true;
+    }
+    m_iconSize = size;
+    m_autoSize = false;
+    if (m_actAutoSize) m_actAutoSize->setChecked(false);
+    applyIconLayout();
+    return true;
+}
+
+// Details = None | ListView | Size | Type | Times | Permissions. ListView is the
+// detailed list; the others are the icon view with that detail ("Icons, With").
+bool FilePane::setRemoteDetails(const QString &details)
+{
+    const auto is = [&details](const char *name) {
+        return details.compare(QLatin1String(name), Qt::CaseInsensitive) == 0;
+    };
+    if (is("ListView")) {
+        setIconMode(false);
+        return true;
+    }
+    RoxWith with;
+    if (is("None")) with = RoxWith::None;
+    else if (is("Size")) with = RoxWith::Sizes;
+    else if (is("Type")) with = RoxWith::Types;
+    else if (is("Times")) with = RoxWith::Times;
+    else if (is("Permissions")) with = RoxWith::Permissions;
+    else return false;
+    setWith(with);
+    return true;
+}
+
+// Sort = Name | Type | Date (ctime, as GTK3) | Size | Owner | Group, ascending.
+bool FilePane::setRemoteSort(const QString &sort)
+{
+    const auto is = [&sort](const char *name) {
+        return sort.compare(QLatin1String(name), Qt::CaseInsensitive) == 0;
+    };
+    RoxSort mode;
+    if (is("Name")) mode = RoxSort::Name;
+    else if (is("Type")) mode = RoxSort::Type;
+    else if (is("Date")) mode = RoxSort::CTime;
+    else if (is("Size")) mode = RoxSort::Size;
+    else if (is("Owner")) mode = RoxSort::Owner;
+    else if (is("Group")) mode = RoxSort::Group;
+    else return false;
+    m_proxy->setSortMode(mode);
+    m_reversed = false;
+    if (m_actReversed) m_actReversed->setChecked(false);
+    if (m_sortGroup) {
+        const QList<QAction *> actions = m_sortGroup->actions();
+        const int index = static_cast<int>(mode);
+        if (index >= 0 && index < actions.size())
+            actions.at(index)->setChecked(true);
+    }
+    applySort();
+    return true;
+}
+
+// GTK3 display_set_filter(FILER_SHOW_GLOB, pattern): a shell pattern on the
+// name; folders stay visible unless "Filter Directories With Files" is on.
+void FilePane::setGlobFilter(const QString &pattern)
+{
+    if (pattern.isEmpty())
+        m_proxy->setFilterRegularExpression(QRegularExpression());
+    else
+        m_proxy->setFilterRegularExpression(
+            QRegularExpression(QRegularExpression::wildcardToRegularExpression(pattern)));
+    updateRoots();
 }

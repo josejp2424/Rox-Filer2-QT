@@ -13,6 +13,7 @@ namespace {
 constexpr auto kClickKey = "behavior/clickMode";
 constexpr auto kNewButton1Key = "behavior/newButton1";
 constexpr auto kDclickKey = "behavior/dclickResizes";
+constexpr auto kNewInstanceKey = "behavior/newInstanceMode";
 
 QHash<QString, QString> loadGtkOptions(const QString &path)
 {
@@ -105,6 +106,22 @@ bool dclickResizes()
 void setDclickResizes(bool enabled)
 {
     QSettings().setValue(QLatin1String(kDclickKey), enabled);
+}
+
+NewInstanceMode newInstanceMode()
+{
+    QSettings settings;
+    if (settings.contains(QLatin1String(kNewInstanceKey)))
+        return settings.value(QLatin1String(kNewInstanceKey)).toInt() == 1 ? NewInstanceMode::NewTab
+                                                                            : NewInstanceMode::NewWindow;
+    // GTK3 default (filer.c): 0 = New Window.
+    return gtkOptionValue(QStringLiteral("modern_new_instance_mode")) == QLatin1String("1")
+        ? NewInstanceMode::NewTab : NewInstanceMode::NewWindow;
+}
+
+void setNewInstanceMode(NewInstanceMode mode)
+{
+    QSettings().setValue(QLatin1String(kNewInstanceKey), static_cast<int>(mode));
 }
 
 } // namespace RoxOptions

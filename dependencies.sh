@@ -4,7 +4,7 @@
 set -euo pipefail
 usage() {
 cat <<'TXT'
-Rox-Filer2-QT 1.0.7 dependencies
+Rox-Filer2-QT 1.0.16 dependencies
   ./dependencies.sh --check            inspect tools, Qt6 and device stacks
   ./dependencies.sh --install-build    Qt6 toolchain + ALL available -dev libraries
   ./dependencies.sh --install-runtime  mount/network/mobile runtime tools
@@ -64,7 +64,7 @@ else echo 'Unsupported package manager (XBPS/APT/pacman required).' >&2; exit 2;
 case "$distro" in
   debian)
     build=(build-essential cmake ninja-build pkg-config qt6-base-dev qt6-base-dev-tools qt6-tools-dev-tools qt6-l10n-tools)
-    devel=(libqt6svg6-dev libmtp-dev libgphoto2-dev libimobiledevice-dev libsmbclient-dev
+    devel=(libx11-dev libqt6svg6-dev libmtp-dev libgphoto2-dev libimobiledevice-dev libsmbclient-dev
            libfuse3-dev libfuse-dev libusb-1.0-0-dev libplist-dev libusbmuxd-dev
            libglib2.0-dev libudev-dev libarchive-dev libmagic-dev libdbus-1-dev)
     runtime_core=(udisks2 dbus polkitd pkexec util-linux shared-mime-info xdg-utils desktop-file-utils)
@@ -78,7 +78,7 @@ case "$distro" in
     # Void names are NOT the Debian -dev names. libsmbclient headers come
     # from samba-devel, not a libsmbclient-dev package.
     build=(base-devel cmake ninja pkg-config qt6-base-devel qt6-tools qt6-tools-devel)
-    devel=(qt6-svg-devel libmtp-devel libgphoto2-devel libimobiledevice-devel
+    devel=(libX11-devel qt6-svg-devel libmtp-devel libgphoto2-devel libimobiledevice-devel
            samba-devel fuse-devel fuse3-devel libusb-devel libplist-devel
            libusbmuxd-devel glib-devel eudev-libudev-devel libarchive-devel
            file-devel dbus-devel)
@@ -90,7 +90,7 @@ case "$distro" in
     ;;
   arch)
     build=(base-devel cmake ninja pkgconf qt6-base qt6-tools)
-    devel=(qt6-svg libmtp libgphoto2 libimobiledevice smbclient fuse2 fuse3
+    devel=(libx11 qt6-svg libmtp libgphoto2 libimobiledevice smbclient fuse2 fuse3
            libusb libplist libusbmuxd glib2 libarchive file dbus)
     runtime_core=(udisks2 dbus polkit util-linux shared-mime-info xdg-utils desktop-file-utils)
     runtime_extra=(samba cifs-utils fuse2 fuse3 libmtp jmtpfs simple-mtpfs

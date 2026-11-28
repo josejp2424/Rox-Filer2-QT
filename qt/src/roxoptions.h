@@ -33,6 +33,17 @@ void setNewButton1(bool enabled);
 bool dclickResizes();
 void setDclickResizes(bool enabled);
 
+// GTK3 "modern_new_instance_mode": where folders opened by another program,
+// by the command line or by ordinary new-window navigation appear. The
+// explicit "New Window" menu command always opens a real window.
+enum class NewInstanceMode {
+    NewWindow = 0,
+    NewTab = 1
+};
+
+NewInstanceMode newInstanceMode();
+void setNewInstanceMode(NewInstanceMode mode);
+
 // Read-only lookup in the GTK3 Options file; empty if absent. Exposed for tests.
 QString gtkOptionValue(const QString &name, const QString &optionsFile = QString());
 QString gtkOptionsPath();

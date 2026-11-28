@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "roxoptions.h"
+#include "roxcontroller.h"
 #include "browserpage.h"
 #include "filepane.h"
 #include "filedrop.h"
@@ -73,6 +74,11 @@
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QMouseEvent>
+#include <QHelpEvent>
+#include <QToolTip>
+#include <QPainter>
+#include <QStyledItemDelegate>
 #include <QtAlgorithms>
 #include <algorithm>
 #include <functional>
@@ -83,7 +89,70 @@ enum PlaceRoles {
     PathRole = Qt::UserRole,
     DeviceRole,
     MountPointRole,
-    DeviceRowRole
+    DeviceRowRole,
+    EjectRole,        // the row shows the unmount (eject) icon
+    ImagePathRole     // set for a ROX-managed disk image
+};
+
+// GTK3 drives list: a device is an ordinary row (icon + name) like the
+// Places entries, with the eject icon at its right end. 1.0.13 and earlier
+// put a QToolButton in each row; under the root window's chrome stylesheet
+// (QToolButton background) that drew a box around every partition.
+constexpr int kEjectSize = 16;
+constexpr int kEjectMargin = 6;
+
+QRect ejectRect(const QRect &row)
+{
+    return QRect(row.right() - kEjectMargin - kEjectSize + 1, row.center().y() - kEjectSize / 2 + 1,
+                 kEjectSize, kEjectSize);
+}
+
+QIcon ejectIcon()
+{
+    QIcon icon = QIcon::fromTheme(QStringLiteral("media-eject-symbolic"));
+    if (icon.isNull()) icon = QIcon::fromTheme(QStringLiteral("media-eject"));
+    return icon;
+}
+
+class PlacesDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        if (!index.data(EjectRole).toBool()) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+        const QWidget *widget = opt.widget;
+        QStyle *style = widget ? widget->style() : QApplication::style();
+        // Full-width selection/hover background, text kept clear of the icon.
+        style->drawPrimitive(QStyle::PE_PanelItemViewItem, &opt, painter, widget);
+        QStyleOptionViewItem content = opt;
+        content.rect.setRight(opt.rect.right() - kEjectSize - 2 * kEjectMargin);
+        style->drawControl(QStyle::CE_ItemViewItem, &content, painter, widget);
+        const bool selected = opt.state & QStyle::State_Selected;
+        ejectIcon().paint(painter, ejectRect(opt.rect), Qt::AlignCenter,
+                          selected ? QIcon::Selected : QIcon::Normal);
+    }
+
+    bool helpEvent(QHelpEvent *event, QAbstractItemView *view, const QStyleOptionViewItem &option,
+                   const QModelIndex &index) override
+    {
+        if (event && view && index.data(EjectRole).toBool() &&
+            ejectRect(option.rect).contains(event->pos())) {
+            QToolTip::showText(event->globalPos(),
+                               index.data(ImagePathRole).toString().isEmpty()
+                                   ? QCoreApplication::translate("MainWindow", "Unmount")
+                                   : QCoreApplication::translate("FilePane", "Unmount Image"),
+                               view);
+            return true;
+        }
+        return QStyledItemDelegate::helpEvent(event, view, option, index);
+    }
 };
 
 QIcon icon(const QString &name, QStyle::StandardPixmap fallback)
@@ -188,6 +257,22 @@ MainWindow::MainWindow(const QStringList &initialPaths, QWidget *parent)
 
     buildActions();
     buildUi();
+    // rox -u (GTK3 show_user_message): "Running as user 'x'" in every window.
+    const QString userMessage = RoxController::instance()->userMessage();
+    if (!userMessage.isEmpty()) {
+        auto *holder = new QWidget(this);
+        auto *column = new QVBoxLayout(holder);
+        column->setContentsMargins(0, 0, 0, 0);
+        column->setSpacing(0);
+        auto *banner = new QLabel(userMessage, holder);
+        banner->setObjectName(QStringLiteral("roxUserMessage"));
+        banner->setAlignment(Qt::AlignCenter);
+        banner->setContentsMargins(6, 3, 6, 3);
+        column->addWidget(banner);
+        takeCentralWidget();
+        column->addWidget(m_rootSplitter, 1);
+        setCentralWidget(holder);
+    }
     // A root Qt process may pick the fallback light QStyle even though its
     // inherited, validated palette is dark. Restrict the palette-backed CSS
     // to file-manager chrome; do NOT load the caller's QSS/plugins as root.
@@ -256,6 +341,8 @@ MainWindow::MainWindow(const QStringList &initialPaths, QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    if (!m_persistState)
+        return;
     QSettings settings;
     settings.setValue(QStringLiteral("window/geometry"), saveGeometry());
     settings.setValue(QStringLiteral("ui/sidebar"), m_sidebarToggle && m_sidebarToggle->isChecked());
@@ -347,6 +434,8 @@ void MainWindow::buildUi()
     m_places->setMaximumWidth(330);
     m_places->setFrameShape(QFrame::NoFrame);
     m_places->setSpacing(0);
+    m_places->setItemDelegate(new PlacesDelegate(m_places));
+    m_places->setMouseTracking(true);
 
     m_tabs = new QTabWidget(m_rootSplitter);
     m_tabs->setTabsClosable(true);
@@ -412,13 +501,21 @@ void MainWindow::buildUi()
     connect(m_tabs, &QTabWidget::tabCloseRequested, this, &MainWindow::closeTab);
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] { m_filter->clear(); syncUiFromCurrentPage(); });
     connect(m_places, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
+        if (item->data(DeviceRowRole).toBool()) {
+            // Mouse clicks are handled by itemClicked; this is Enter/Return.
+            if (QGuiApplication::mouseButtons() == Qt::NoButton)
+                openDevice(item->data(DeviceRole).toString(), item->data(MountPointRole).toString());
+            return;
+        }
         const QString path = item->data(PathRole).toString();
         if (!path.isEmpty() && currentPage())
             currentPage()->navigateActive(path);
     });
     connect(m_places, &QListWidget::itemClicked, this, [this](QListWidgetItem *item) {
-        if (item->data(DeviceRowRole).toBool())
+        if (item->data(DeviceRowRole).toBool()) {
+            openDevice(item->data(DeviceRole).toString(), item->data(MountPointRole).toString());
             return;
+        }
         const QString path = item->data(PathRole).toString();
         if (!path.isEmpty() && currentPage())
             currentPage()->navigateActive(path);
@@ -739,37 +836,22 @@ void MainWindow::rebuildDevices()
         if (!showSystem && (d.mountPoint == QStringLiteral("/") ||
                             d.mountPoint == QStringLiteral("/boot") ||
                             d.mountPoint == QStringLiteral("/boot/efi"))) continue;
-        auto *item = new QListWidgetItem(m_places);
-        item->setData(DeviceRowRole, true);
-        item->setData(DeviceRole, d.device);
-        item->setData(MountPointRole, d.mountPoint);
-        item->setSizeHint(QSize(0, 31));
-
-        auto *row = new QWidget(m_places);
-        auto *layout = new QHBoxLayout(row);
-        layout->setContentsMargins(2, 0, 4, 0);
-        layout->setSpacing(4);
-
-        auto *openButton = new QToolButton(row);
-        openButton->setAutoRaise(true);
-        openButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        // An expanding QToolButton centres its icon+text under many Qt styles.
-        // Let the button keep its natural size and leave the space on the RIGHT,
-        // so every device begins at exactly the same x as the Places entries.
-        openButton->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-        openButton->setMaximumWidth(m_places->maximumWidth() - 60);
         const QString iconName = d.image
             ? (d.fsType == QStringLiteral("iso9660") || d.fsType == QStringLiteral("udf")
                 ? QStringLiteral("media-optical") : QStringLiteral("drive-harddisk"))
             : (d.removable ? QStringLiteral("drive-removable-media")
                            : QStringLiteral("drive-harddisk"));
-        openButton->setIcon(QIcon::fromTheme(iconName));
         QString label = d.label.trimmed();
         if (label.isEmpty() && !d.mountPoint.isEmpty() && d.mountPoint != QStringLiteral("/"))
             label = QFileInfo(d.mountPoint).fileName();
         if (label.isEmpty())
             label = QFileInfo(d.device).fileName();
-        openButton->setText(label);
+
+        auto *item = new QListWidgetItem(QIcon::fromTheme(iconName), label, m_places);
+        item->setData(DeviceRowRole, true);
+        item->setData(DeviceRole, d.device);
+        item->setData(MountPointRole, d.mountPoint);
+        item->setSizeHint(QSize(0, 31));
 
         QStringList tip;
         if (d.image) tip << tr("Disk image") << d.imagePath;
@@ -779,33 +861,44 @@ void MainWindow::rebuildDevices()
         if (d.size > 0) tip << humanSize(d.size);
         if (!d.model.isEmpty()) tip << d.model;
         if (d.image && d.protectedImage) tip << tr("System image (protected)");
-        openButton->setToolTip(tip.join(QStringLiteral(" · ")));
-        connect(openButton, &QToolButton::clicked, this, [this, d] { openDevice(d.device, d.mountPoint); });
-        layout->addWidget(openButton, 0, Qt::AlignLeft | Qt::AlignVCenter);
-        layout->addStretch(1); // Keep the eject button at the right edge.
+        item->setToolTip(tip.join(QStringLiteral(" · ")));
 
+        // Eject only for something mounted, never for "/" or a protected image.
         if (!d.mountPoint.isEmpty() && d.mountPoint != QStringLiteral("/") &&
             (!d.image || !d.protectedImage)) {
-            auto *unmount = new QToolButton(row);
-            unmount->setAutoRaise(true);
-            QIcon ejectIcon = QIcon::fromTheme(QStringLiteral("media-eject-symbolic"));
-            if (ejectIcon.isNull()) ejectIcon = QIcon::fromTheme(QStringLiteral("media-eject"));
-            unmount->setIcon(ejectIcon);
-            unmount->setToolTip(d.image ? QCoreApplication::translate("FilePane", "Unmount Image") : tr("Unmount"));
-            if (d.image) {
-                // Image Mounter: umount + detach the loop + remove the state.
-                connect(unmount, &QToolButton::clicked, this, [this, d] {
-                    QPointer<MainWindow> self(this);
-                    ImageMounter::unmount(this, d.imagePath, [self](bool) { if (self) self->buildPlaces(); });
-                });
-            } else {
-                connect(unmount, &QToolButton::clicked, this, [this, d] { unmountDevice(d.device); });
-            }
-            layout->addWidget(unmount);
+            item->setData(EjectRole, true);
+            if (d.image)
+                item->setData(ImagePathRole, d.imagePath);
         }
-
-        m_places->setItemWidget(item, row);
     }
+}
+
+// Click on the eject icon of a device row (drawn by PlacesDelegate).
+bool MainWindow::handleEjectClick(QEvent *event)
+{
+    auto *mouse = static_cast<QMouseEvent *>(event);
+    if (mouse->button() != Qt::LeftButton)
+        return false;
+    const QPoint pos = mouse->position().toPoint();
+    QListWidgetItem *item = m_places->itemAt(pos);
+    if (!item || !item->data(EjectRole).toBool() ||
+        !ejectRect(m_places->visualItemRect(item)).contains(pos))
+        return false;
+    // Press and double-click are swallowed so the row is not selected/opened;
+    // the release performs the unmount.
+    if (event->type() != QEvent::MouseButtonRelease)
+        return true;
+    const QString image = item->data(ImagePathRole).toString();
+    if (!image.isEmpty()) {
+        // Image Mounter: umount + detach the loop + remove the state.
+        QPointer<MainWindow> self(this);
+        ImageMounter::unmount(this, image, [self](bool) { if (self) self->buildPlaces(); });
+    } else {
+        // Deferred: unmounting rebuilds this list, which deletes `item`.
+        const QString device = item->data(DeviceRole).toString();
+        QTimer::singleShot(0, this, [this, device] { unmountDevice(device); });
+    }
+    return true;
 }
 
 QString MainWindow::mountPointForDevice(const QString &device) const
@@ -885,6 +978,12 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
         return {};
     };
     switch (event->type()) {
+    case QEvent::MouseButtonPress:
+    case QEvent::MouseButtonRelease:
+    case QEvent::MouseButtonDblClick:
+        if (onPlaces && handleEjectClick(event))
+            return true;
+        break;
     case QEvent::DragEnter: {
         auto *e = static_cast<QDragEnterEvent *>(event);
         FileDrop::allow(e);
@@ -1006,8 +1105,101 @@ void MainWindow::duplicateCurrentTab()
 
 void MainWindow::openNewWindow()
 {
+    // GTK3: the explicit New Window command is always a real separate window
+    // of this same process, whatever "New Rox-Filer2 instances" says.
     const QString path = currentPage() ? currentPage()->currentPath() : QDir::homePath();
-    QProcess::startDetached(QCoreApplication::applicationFilePath(), {path});
+    RoxController::instance()->newWindow(path);
+}
+
+QList<BrowserPage *> MainWindow::pages() const
+{
+    QList<BrowserPage *> result;
+    for (int i = 0; m_tabs && i < m_tabs->count(); ++i) {
+        if (auto *page = qobject_cast<BrowserPage *>(m_tabs->widget(i)))
+            result << page;
+    }
+    return result;
+}
+
+void MainWindow::openInNewTab(const QString &path)
+{
+    addTab(path, true);
+}
+
+void MainWindow::navigateCurrent(const QString &path)
+{
+    if (BrowserPage *page = currentPage())
+        page->navigateActive(path);
+    else
+        addTab(path, true);
+}
+
+namespace {
+QString realOrClean(const QString &path)
+{
+    const QString real = QFileInfo(path).canonicalFilePath();
+    return real.isEmpty() ? QDir::cleanPath(path) : real;
+}
+
+// GTK3 filer_close_recursive(): `shown` is `dir` itself or below it.
+bool isUnder(const QString &shown, const QString &dir)
+{
+    if (dir == QStringLiteral("/"))
+        return true;
+    return shown == dir || shown.startsWith(dir + QLatin1Char('/'));
+}
+} // namespace
+
+void MainWindow::closePagesUnder(const QString &path)
+{
+    const QString dir = realOrClean(path);
+    const QList<BrowserPage *> all = pages();
+    for (BrowserPage *page : all) {
+        // The left pane is the tab itself; the right pane only exists in F3:
+        // it closes the split, not the tab.
+        const QString leftPath = realOrClean(page->leftPanePath());
+        if (isUnder(leftPath, dir)) {
+            const int index = m_tabs->indexOf(page);
+            if (m_tabs->count() == 1) {
+                close();
+                return;
+            }
+            m_tabs->removeTab(index);
+            page->deleteLater();
+            continue;
+        }
+        if (page->splitEnabled() && isUnder(realOrClean(page->rightPanePath()), dir))
+            page->toggleSplit();
+    }
+    syncUiFromCurrentPage();
+}
+
+void MainWindow::examinePath(const QString &path)
+{
+    const QString clean = QDir::cleanPath(path);
+    const QString parent = QFileInfo(clean).absolutePath();
+    for (BrowserPage *page : pages()) {
+        const QStringList shown = page->splitEnabled()
+            ? QStringList{page->leftPanePath(), page->rightPanePath()}
+            : QStringList{page->leftPanePath()};
+        for (const QString &where : shown) {
+            const QString current = QDir::cleanPath(where);
+            if (current == parent || isUnder(current, clean)) {
+                page->refresh();
+                break;
+            }
+        }
+    }
+    buildPlaces();
+}
+
+void MainWindow::openPaired(const QString &left, const QString &right)
+{
+    BrowserPage *page = currentPage();
+    if (!page)
+        return;
+    page->setSplitPaths(left, right);
+    syncUiFromCurrentPage();
 }
 
 void MainWindow::syncUiFromCurrentPage()
@@ -1307,8 +1499,14 @@ void MainWindow::handleHostRequest(FilePane::HostAction action, const QString &a
 {
     switch (action) {
     case FilePane::HostAction::NewWindow:
-        QProcess::startDetached(QCoreApplication::applicationFilePath(),
-                                {argument.isEmpty() && currentPage() ? currentPage()->currentPath() : argument});
+        // Ordinary new-window navigation follows "New Rox-Filer2 instances"
+        // (a tab in the first window when set to New Tab), as in GTK3.
+        RoxController::instance()->openDir(
+            argument.isEmpty() && currentPage() ? currentPage()->currentPath() : argument);
+        break;
+    case FilePane::HostAction::NewWindowExplicit:
+        RoxController::instance()->newWindow(
+            argument.isEmpty() && currentPage() ? currentPage()->currentPath() : argument);
         break;
     case FilePane::HostAction::EditLocation:
         m_pathBar->beginEdit();
@@ -1435,8 +1633,8 @@ void MainWindow::showAbout()
     box.setIconPixmap(qApp->windowIcon().pixmap(96, 96));
     box.setTextFormat(Qt::RichText);
     box.setText(QStringLiteral("<h2>ROX-Filer2-QT %1</h2>").arg(QCoreApplication::applicationVersion()) +
-                tr("<p>Qt6 file manager for <b>Essora SonicDE</b>.</p>") +
-                tr("<p>Built with Essora Qt %1, exclusive to SonicDE.<br>Icon theme: essora-dark-teal.</p>").arg(QString::fromLatin1(qVersion())) +
+                tr("<p>Qt6 file manager and desktop.</p>") +
+                tr("<p>Built with Essora Qt %1.<br>Icon theme: essora-dark-teal.</p>").arg(QString::fromLatin1(qVersion())) +
                 tr("<p>Based on ROX-Filer2 and distributed under its free software license.</p>"));
     box.setStandardButtons(QMessageBox::Ok);
     box.exec();
@@ -1491,6 +1689,19 @@ void MainWindow::showOptions()
     auto *sidebar = addCheck(general, tr("Show sidebar"), m_sidebarToggle->isChecked());
     auto *preview = addCheck(general, tr("Show preview pane"), m_previewToggle->isChecked());
     note(general, tr("These settings affect the file manager window only."));
+    auto *instanceRow = new QHBoxLayout;
+    auto *instanceLabel = new QLabel(tr("New Rox-Filer2-QT instances:"), &dialog);
+    auto *instanceMode = new QComboBox(&dialog);
+    instanceMode->addItem(tr("New Window"), int(RoxOptions::NewInstanceMode::NewWindow));
+    instanceMode->addItem(tr("New Tab"), int(RoxOptions::NewInstanceMode::NewTab));
+    const RoxOptions::NewInstanceMode initialInstanceMode = RoxOptions::newInstanceMode();
+    instanceMode->setCurrentIndex(instanceMode->findData(int(initialInstanceMode)));
+    instanceRow->addWidget(instanceLabel);
+    instanceRow->addWidget(instanceMode, 1);
+    general->addLayout(instanceRow);
+    note(general, tr("New Tab: folders opened from other programs, from the command line or in a new window "
+                     "appear as tabs of the first window. The New Window menu command always opens a "
+                     "separate window."));
     general->addStretch();
 
     auto *navigation = addPage(tr("Navigation"), QStringLiteral("go-jump"));
@@ -1550,8 +1761,12 @@ void MainWindow::showOptions()
     volumes->addStretch();
 
     auto *desktop = addPage(tr("Desktop drive icons"), QStringLiteral("user-desktop"));
-    auto *deskEnabled = addCheck(desktop, tr("Show drives on the SonicDE desktop"),
-                                 settings.value(QStringLiteral("desktop/drivesEnabled"), false).toBool());
+    auto *sonicMode = addCheck(desktop, tr("Force SonicDE mode (drive icons only)"),
+                               settings.value(QStringLiteral("desktop/sonicMode"), false).toBool());
+    note(desktop, tr("OFF: ROX manages the full Qt6 desktop when started with --desktop, "
+                     "regardless of SonicDE being installed. ON: only partition and "
+                     "drive icons are shown; ROX does not manage the wallpaper. "
+                     "Changing modes takes effect for running ROX processes."));
     auto *deskInternal = addCheck(desktop, tr("Include internal partitions"),
                                   settings.value(QStringLiteral("desktop/showInternal"), false).toBool());
     auto *deskRemovable = addCheck(desktop, tr("Include removable devices"),
@@ -1629,9 +1844,11 @@ void MainWindow::showOptions()
     sizeRow->addWidget(sizeLabel);
     sizeRow->addWidget(size);
     desktop->addLayout(sizeRow);
-    note(desktop, tr("Desktop drive icons run as a separate user process. They do not replace SonicDE's wallpaper or require rox --desktop. X11/XLibre only."));
+    note(desktop, tr("In SonicDE mode the icons run in a separate process. "
+                     "To use the full Qt6 desktop, disable SonicDE mode and start "
+                     "rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only."));
     if (geteuid() == 0) {
-        for (QCheckBox *control : {deskEnabled, deskInternal, deskRemovable,
+        for (QCheckBox *control : {sonicMode, deskInternal, deskRemovable,
                                    deskMounted, deskSystem, deskImages, deskAutoMount})
             control->setEnabled(false);
         edge->setEnabled(false);
@@ -1651,8 +1868,14 @@ void MainWindow::showOptions()
     operations->addStretch();
 
     auto *media = addPage(tr("Preview and media"), QStringLiteral("image-x-generic"));
-    auto *hover = addCheck(media, tr("Play audio and video when the pointer rests on a file (requires mpv)"),
+    auto *hover = addCheck(media, tr("Preview audio when the pointer rests on a file (requires mpv)"),
                            HoverPreview::instance()->isEnabled());
+    auto *hoverVideo = addCheck(media, tr("Preview video when the pointer rests on a file (requires mpv)"),
+                                HoverPreview::instance()->isVideoEnabled());
+    note(media, tr("Video preview is an addition of the Qt edition and is off by default. The video plays "
+                   "with sound in a small box next to the pointer and stops when the pointer moves away. "
+                   "On Wayland, and in root windows that play through run-as-spot, video files are "
+                   "previewed as sound only."));
     media->addStretch();
 
     QObject::connect(categories, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
@@ -1679,6 +1902,8 @@ void MainWindow::showOptions()
         RoxOptions::setNewButton1(newButton1->isChecked());
     if (dclickResizes->isChecked() != initialDclick)
         RoxOptions::setDclickResizes(dclickResizes->isChecked());
+    if (RoxOptions::NewInstanceMode(instanceMode->currentData().toInt()) != initialInstanceMode)
+        RoxOptions::setNewInstanceMode(RoxOptions::NewInstanceMode(instanceMode->currentData().toInt()));
     settings.setValue(QStringLiteral("display/thumbnails"), thumbs->isChecked());
     settings.setValue(QStringLiteral("display/showHidden"), hidden->isChecked());
     settings.setValue(QStringLiteral("devices/showInternal"), internal->isChecked());
@@ -1687,7 +1912,10 @@ void MainWindow::showOptions()
     settings.setValue(QStringLiteral("devices/showSystem"), showSystem->isChecked());
     settings.setValue(QStringLiteral("devices/showImages"), showImages->isChecked());
     if (geteuid() != 0) {
-        settings.setValue(QStringLiteral("desktop/drivesEnabled"), deskEnabled->isChecked());
+        settings.setValue(QStringLiteral("desktop/sonicMode"), sonicMode->isChecked());
+        // Legacy key remains synchronized for older config readers. It is NOT
+        // used by this version to detect a SonicDE session automatically.
+        settings.setValue(QStringLiteral("desktop/drivesEnabled"), sonicMode->isChecked());
         settings.setValue(QStringLiteral("desktop/showInternal"), deskInternal->isChecked());
         settings.setValue(QStringLiteral("desktop/showRemovable"), deskRemovable->isChecked());
         settings.setValue(QStringLiteral("desktop/onlyMounted"), deskMounted->isChecked());
@@ -1705,6 +1933,7 @@ void MainWindow::showOptions()
     settings.sync();
     buildPlaces();
     HoverPreview::instance()->setEnabled(hover->isChecked());
+    HoverPreview::instance()->setVideoEnabled(hoverVideo->isChecked());
     for (int i = 0; i < m_tabs->count(); ++i) {
         if (auto *page = qobject_cast<BrowserPage *>(m_tabs->widget(i))) {
             page->activePane()->setThumbnails(thumbs->isChecked());
@@ -1717,7 +1946,7 @@ void MainWindow::showOptions()
     }
     buildPlaces();
     syncUiFromCurrentPage();
-    if (geteuid() != 0 && deskEnabled->isChecked()) {
+    if (geteuid() != 0 && sonicMode->isChecked()) {
         const QString executable = QStringLiteral("/usr/bin/rox-qt-drives");
         if (QFileInfo(executable).isExecutable())
             QProcess::startDetached(executable, {});

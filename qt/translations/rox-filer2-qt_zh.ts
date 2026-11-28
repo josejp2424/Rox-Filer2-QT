@@ -762,16 +762,32 @@ Destination: %2</source>
     <context>
         <name>HoverPreview</name>
         <message>
-            <source>mpv is not installed: audio/video preview on hover is unavailable.</source>
-            <translation>未安装 mpv：无法在鼠标悬停时预览音频或视频。</translation>
+            <source>This session cannot show video in the preview box: video files are previewed as sound only.</source>
+            <translation>此会话无法在预览框中显示视频：视频只预览声音。</translation>
         </message>
         <message>
-            <source>Wayland session: video files are previewed as audio only.</source>
-            <translation>Wayland 会话：视频文件只能预览音频。</translation>
+            <source>mpv is not installed: audio preview on hover is unavailable.</source>
+            <translation>未安装 mpv：无法在指针悬停时预览音频。</translation>
         </message>
     </context>
     <context>
         <name>MainWindow</name>
+        <message>
+            <source>Preview video when the pointer rests on a file (requires mpv)</source>
+            <translation>指针停留在文件上时预览视频（需要 mpv）</translation>
+        </message>
+        <message>
+            <source>Video preview is an addition of the Qt edition and is off by default. The video plays with sound in a small box next to the pointer and stops when the pointer moves away. On Wayland, and in root windows that play through run-as-spot, video files are previewed as sound only.</source>
+            <translation>视频预览是 Qt 版本新增的功能，默认关闭。视频会在指针旁的小框中带声音播放，移动指针即停止。在 Wayland 下，以及通过 run-as-spot 播放的 root 窗口中，视频只预览声音。</translation>
+        </message>
+        <message>
+            <source>New Rox-Filer2-QT instances:</source>
+            <translation>新的 Rox-Filer2-QT 实例：</translation>
+        </message>
+        <message>
+            <source>New Tab: folders opened from other programs, from the command line or in a new window appear as tabs of the first window. The New Window menu command always opens a separate window.</source>
+            <translation>新建标签页：从其他程序、命令行或在新窗口中打开的文件夹，会作为第一个窗口的标签页出现。菜单中的“新窗口”命令总是打开单独的窗口。</translation>
+        </message>
         <message>
             <source>Select All</source>
             <translation>全选</translation>
@@ -1181,12 +1197,12 @@ Destination: %2</source>
             <translation>关于 ROX-Filer2-QT</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Qt6 file manager for &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;用于 &lt;b&gt;Essora SonicDE&lt;/b&gt; 的 Qt6 文件管理器。&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Qt6 file manager and desktop.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Qt6 文件管理器和桌面。&lt;/p&gt;</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Built with Essora Qt %1, exclusive to SonicDE.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;使用 Essora Qt %1 构建，专供 SonicDE 使用。&lt;br&gt;图标主题: essora-dark-teal.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Built with Essora Qt %1.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;使用 Essora Qt %1 构建。&lt;br&gt;图标主题: essora-dark-teal.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>&lt;p&gt;Based on ROX-Filer2 and distributed under its free software license.&lt;/p&gt;</source>
@@ -1221,8 +1237,8 @@ Destination: %2</source>
             <translation>显示图片缩略图</translation>
         </message>
         <message>
-            <source>Play audio and video when the pointer rests on a file (requires mpv)</source>
-            <translation>指针停留在文件上时播放音频和视频（需要 mpv）</translation>
+            <source>Preview audio when the pointer rests on a file (requires mpv)</source>
+            <translation>指针停留在文件上时预览音频（需要 mpv）</translation>
         </message>
         <message>
             <source>ROX-Filer2-QT (ROOT)</source>
@@ -1463,6 +1479,18 @@ Destination: %2</source>
         <message>
             <source>Show mounted image icons (ISO, SFS, IMG)</source>
             <translation>显示已挂载映像的图标 (ISO、SFS、IMG)</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>强制使用 SonicDE 模式（仅驱动器图标）</translation>
+        </message>
+        <message>
+            <source>OFF: ROX manages the full Qt6 desktop when started with --desktop, regardless of SonicDE being installed. ON: only partition and drive icons are shown; ROX does not manage the wallpaper. Changing modes takes effect for running ROX processes.</source>
+            <translation>关闭：即使安装了 SonicDE，ROX 仍通过 --desktop 管理完整的 Qt6 桌面。开启：只显示分区和驱动器图标，不管理壁纸。更改会应用于正在运行的 ROX 进程。</translation>
+        </message>
+        <message>
+            <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
+            <translation>SonicDE 模式下，图标由独立进程管理。要使用完整 Qt6 桌面，请关闭该模式，然后在 Fluxbox2-Qt 中启动 rox-filer2-qt --desktop。仅支持 X11/XLibre。</translation>
         </message>
     </context>
     <context>
@@ -2135,6 +2163,436 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Unable to unmount image '%1': %2</source>
             <translation>无法卸载映像“%1”：%2</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopShell</name>
+        <message>
+            <source>Add an application</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add application…</source>
+            <translation>添加应用程序…</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>外观</translation>
+        </message>
+        <message>
+            <source>Application launchers (*.desktop)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Arrange icons</source>
+            <translation>排列图标</translation>
+        </message>
+        <message>
+            <source>Background color…</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Base color</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Bottom left</source>
+            <translation>左下</translation>
+        </message>
+        <message>
+            <source>Bottom right</source>
+            <translation>右下</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>浏览器</translation>
+        </message>
+        <message>
+            <source>Browse…</source>
+            <translation>浏览…</translation>
+        </message>
+        <message>
+            <source>Center</source>
+            <translation>居中</translation>
+        </message>
+        <message>
+            <source>Change icon…</source>
+            <translation>更改图标…</translation>
+        </message>
+        <message>
+            <source>Change wallpaper…</source>
+            <translation>更换壁纸…</translation>
+        </message>
+        <message>
+            <source>Choose icon</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Choose wallpaper</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>复制</translation>
+        </message>
+        <message>
+            <source>Could not create this folder.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not launch: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not open: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not rename this item.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop file operation</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop preferences…</source>
+            <translation>桌面首选项…</translation>
+        </message>
+        <message>
+            <source>Desktop wallpaper</source>
+            <translation>桌面壁纸</translation>
+        </message>
+        <message>
+            <source>Drive icon position</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drive layout</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drop files on Desktop</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>错误</translation>
+        </message>
+        <message>
+            <source>Fill</source>
+            <translation>填充</translation>
+        </message>
+        <message>
+            <source>Fit</source>
+            <translation>适应</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>主文件夹</translation>
+        </message>
+        <message>
+            <source>Horizontal</source>
+            <translation>水平</translation>
+        </message>
+        <message>
+            <source>How would you like to add these files to the Desktop?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Icon size</source>
+            <translation>图标大小</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>图像</translation>
+        </message>
+        <message>
+            <source>Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Invalid name</source>
+            <translation>无效名称</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>链接</translation>
+        </message>
+        <message>
+            <source>Mount</source>
+            <translation>挂载</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>移动</translation>
+        </message>
+        <message>
+            <source>Move %1 selected items to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move '%1' to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move to Trash</source>
+            <translation>移至回收站</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <source>New folder</source>
+            <translation>新建文件夹</translation>
+        </message>
+        <message>
+            <source>New folder…</source>
+            <translation>新建文件夹…</translation>
+        </message>
+        <message>
+            <source>New name</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application handles the Trash URL.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application is associated with this file.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Only local files can be dropped on the desktop.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>打开</translation>
+        </message>
+        <message>
+            <source>Open Desktop folder</source>
+            <translation>打开桌面文件夹</translation>
+        </message>
+        <message>
+            <source>Open icons with a single click</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>粘贴</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-Qt Desktop preferences</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>刷新</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>重命名</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>重命名…</translation>
+        </message>
+        <message>
+            <source>Show Browser</source>
+            <translation>显示浏览器</translation>
+        </message>
+        <message>
+            <source>Show Home</source>
+            <translation>显示主文件夹</translation>
+        </message>
+        <message>
+            <source>Show Terminal</source>
+            <translation>显示终端</translation>
+        </message>
+        <message>
+            <source>Show Trash</source>
+            <translation>显示回收站</translation>
+        </message>
+        <message>
+            <source>Show disk and image icons</source>
+            <translation>显示磁盘和镜像图标</translation>
+        </message>
+        <message>
+            <source>Show internal drives</source>
+            <translation>显示内部驱动器</translation>
+        </message>
+        <message>
+            <source>Show removable drives</source>
+            <translation>显示可移动驱动器</translation>
+        </message>
+        <message>
+            <source>Snap icons to grid</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Stretch</source>
+            <translation>拉伸</translation>
+        </message>
+        <message>
+            <source>Terminal</source>
+            <translation>终端</translation>
+        </message>
+        <message>
+            <source>The launcher already exists or cannot be copied.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The name must not contain a slash.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The selected image cannot be opened.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>平铺</translation>
+        </message>
+        <message>
+            <source>Top left</source>
+            <translation>左上</translation>
+        </message>
+        <message>
+            <source>Top right</source>
+            <translation>右上</translation>
+        </message>
+        <message>
+            <source>Trash</source>
+            <translation>回收站</translation>
+        </message>
+        <message>
+            <source>Unable to launch</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unable to open</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unmount</source>
+            <translation>卸载</translation>
+        </message>
+        <message>
+            <source>Use default icon</source>
+            <translation>使用默认图标</translation>
+        </message>
+        <message>
+            <source>Vertical</source>
+            <translation>垂直</translation>
+        </message>
+        <message>
+            <source>Wallpaper</source>
+            <translation>壁纸</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>强制使用 SonicDE 模式（仅驱动器图标）</translation>
+        </message>
+        <message>
+            <source>Arrange partition icons automatically (avoid overlap)</source>
+            <translation>自动排列分区图标（避免重叠）</translation>
+        </message>
+        <message>
+            <source>Place partition icons as one group (same layout as Rox-Filer2 GTK3)</source>
+            <translation>将分区图标作为一组排列（与 Rox-Filer2 GTK3 相同）</translation>
+        </message>
+        <message>
+            <source>Drive cell width</source>
+            <translation>驱动器单元格宽度</translation>
+        </message>
+        <message>
+            <source>Drive cell height</source>
+            <translation>驱动器单元格高度</translation>
+        </message>
+        <message>
+            <source>Drive horizontal offset</source>
+            <translation>驱动器水平偏移</translation>
+        </message>
+        <message>
+            <source>Drive vertical offset</source>
+            <translation>驱动器垂直偏移</translation>
+        </message>
+        <message>
+            <source>Click a wallpaper to apply it (images in %1)</source>
+            <translation>点击壁纸即可应用（图片位于 %1）</translation>
+        </message>
+        <message>
+            <source>Choose image…</source>
+            <translation>选择图片…</translation>
+        </message>
+        <message>
+            <source>No images found in %1.</source>
+            <translation>在 %1 中未找到图片。</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxController</name>
+        <message>
+            <source>Rox-Filer2-QT</source>
+            <translation>Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>File doesn&apos;t exist, or I can&apos;t access it:
+%1</source>
+            <translation>文件不存在，或不能被存取：
+%1</translation>
+        </message>
+        <message>
+            <source>Could not open:
+%1</source>
+            <translation>无法打开：
+%1</translation>
+        </message>
+        <message>
+            <source>&apos;%1&apos; is not a valid URI</source>
+            <translation>“%1”不是有效的 URI</translation>
+        </message>
+        <message>
+            <source>Non-local URL %1</source>
+            <translation>非本机 URL %1</translation>
+        </message>
+        <message>
+            <source>%1 not accessable</source>
+            <translation>“%1”无法访问</translation>
+        </message>
+        <message>
+            <source>%1: no handler for %2</source>
+            <translation>%1：没有 %2 的处理程序</translation>
+        </message>
+        <message>
+            <source>Unknown style &apos;%1&apos;</source>
+            <translation>未知风格“%1”</translation>
+        </message>
+        <message>
+            <source>Unknown details type &apos;%1&apos;</source>
+            <translation>未知详细类型“%1”</translation>
+        </message>
+        <message>
+            <source>Unknown sorting type &apos;%1&apos;</source>
+            <translation>未知排列类型“%1”</translation>
+        </message>
+        <message>
+            <source>%1 is not implemented in Rox-Filer2-QT yet</source>
+            <translation>Rox-Filer2-QT 尚未实现 %1</translation>
+        </message>
+        <message>
+            <source>Attempt to invoke unknown SOAP method &apos;%1&apos;</source>
+            <translation>尝试调用未知的 SOAP 方法“%1”</translation>
+        </message>
+        <message>
+            <source>Running as user &apos;%1&apos;</source>
+            <translation>执行用户为“%1”</translation>
         </message>
     </context>
 </TS>

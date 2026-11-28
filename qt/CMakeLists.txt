@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(RoxFiler2QT VERSION 1.0.7 LANGUAGES C CXX)
+project(RoxFiler2QT VERSION 1.0.16 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ if(ROX_QT_PREFER_ESSORA AND NOT DEFINED Qt6_DIR AND NOT DEFINED CMAKE_PREFIX_PAT
     EXISTS "/opt/essora/qt6/lib64/cmake/Qt6/Qt6Config.cmake"))
     list(PREPEND CMAKE_PREFIX_PATH "/opt/essora/qt6")
 endif()
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets DBus)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets DBus Network)
 find_package(Qt6 6.4 QUIET COMPONENTS Svg)
 message(STATUS "Rox-Filer2-QT: Qt ${Qt6_VERSION} from ${Qt6_DIR}")
 
@@ -54,6 +54,7 @@ add_executable(rox-filer2-qt
     src/main.cpp
     src/themebridge.h src/rootpalette.h
     src/mainwindow.cpp src/mainwindow.h
+    src/desktopshell.cpp src/desktopshell.h
     src/drivemount.cpp src/drivemount.h
     src/imagevolumes.cpp src/imagevolumes.h
     src/imagemounter.cpp src/imagemounter.h
@@ -73,13 +74,26 @@ add_executable(rox-filer2-qt
     src/roxoptions.cpp src/roxoptions.h
     src/findexpr.cpp src/findexpr.h
     src/xattrs.cpp src/xattrs.h
+    src/roxcli.cpp src/roxcli.h
+    src/roxipc.cpp src/roxipc.h
+    src/roxlog.cpp src/roxlog.h
+    src/roxcontroller.cpp src/roxcontroller.h
     data/rox-qt.qrc
 )
+# Desktop shell: Qt6 is mandatory; X11 is only needed for the native desktop
+# window and publishing _XROOTPMAP_ID (XLibre is X11 compatible).
+find_package(X11 QUIET)
+if(X11_FOUND)
+    target_link_libraries(rox-filer2-qt PRIVATE X11::X11)
+    target_compile_definitions(rox-filer2-qt PRIVATE ROX_QT_DESKTOP_X11=1)
+else()
+    message(WARNING "X11 development headers missing: full --desktop disabled")
+endif()
 target_compile_options(rox-filer2-qt PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(rox-filer2-qt PRIVATE
-    ROX_QT_VERSION="1.0.7"
+    ROX_QT_VERSION="1.0.16"
     ROX_QT_TRANSLATION_DIR="/usr/share/rox-filer2-qt/translations")
-target_link_libraries(rox-filer2-qt PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus)
+target_link_libraries(rox-filer2-qt PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network)
 add_dependencies(rox-filer2-qt rox-qt-translations)
 if(TARGET Qt6::Svg)
     target_link_libraries(rox-filer2-qt PRIVATE Qt6::Svg)
@@ -89,7 +103,7 @@ endif()
 add_executable(rox-qt-drives src/qt_drives.cpp src/drivemount.cpp src/drivemount.h
     src/imagevolumes.cpp src/imagevolumes.h
     src/imagemounter.cpp src/imagemounter.h)
-target_compile_definitions(rox-qt-drives PRIVATE ROX_QT_VERSION="1.0.7")
+target_compile_definitions(rox-qt-drives PRIVATE ROX_QT_VERSION="1.0.16")
 target_link_libraries(rox-qt-drives PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus)
 target_compile_options(rox-qt-drives PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -102,7 +116,7 @@ endif()
 
 # Qt-only binary + resources; deliberately do not overwrite ROX GTK3.
 install(TARGETS rox-filer2-qt rox-qt-drives RUNTIME DESTINATION bin)
-install(FILES data/rox-filer2-qt.desktop data/roxfiler-qt-root.desktop
+install(FILES data/rox-filer2-qt.desktop data/rox-filer2-qt-desktop.desktop data/roxfiler-qt-root.desktop
     DESTINATION share/applications)
 install(FILES data/rox-filer2-qt.svg data/rox-filer2-qt-root.svg
     DESTINATION share/icons/hicolor/scalable/apps)
@@ -245,6 +259,9 @@ if(ROX_QT_BUILD_TESTS)
     add_executable(rox-qt-window-test
         tests/test_mainwindow.cpp
         src/mainwindow.cpp src/mainwindow.h
+        src/roxcontroller.cpp src/roxcontroller.h
+        src/roxcli.cpp src/roxcli.h
+        src/roxlog.cpp src/roxlog.h
         src/drivemount.cpp src/drivemount.h
         src/imagevolumes.cpp src/imagevolumes.h
         src/imagemounter.cpp src/imagemounter.h
@@ -268,7 +285,7 @@ if(ROX_QT_BUILD_TESTS)
     )
     target_include_directories(rox-qt-window-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_compile_definitions(rox-qt-window-test PRIVATE ROX_QT_VERSION="test")
-    target_link_libraries(rox-qt-window-test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus)
+    target_link_libraries(rox-qt-window-test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network)
     if(TARGET Qt6::Svg)
         target_link_libraries(rox-qt-window-test PRIVATE Qt6::Svg)
         target_compile_definitions(rox-qt-window-test PRIVATE ROX_QT_HAVE_QTSVG=1)
@@ -277,4 +294,27 @@ if(ROX_QT_BUILD_TESTS)
     set_tests_properties(sonic_window_smoke PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 120)
+
+    # 1.0.13: GTK3 command line, -R/SOAP, single-instance socket.
+    add_executable(rox-qt-cli-test
+        tests/test_cli.cpp
+        src/roxcli.cpp src/roxcli.h
+        src/roxipc.cpp src/roxipc.h)
+    target_include_directories(rox-qt-cli-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_definitions(rox-qt-cli-test PRIVATE ROX_QT_VERSION="test")
+    target_link_libraries(rox-qt-cli-test PRIVATE Qt6::Core Qt6::Network)
+    add_test(NAME gtk3_command_line COMMAND rox-qt-cli-test)
+    set_tests_properties(gtk3_command_line PROPERTIES TIMEOUT 60)
+
+    # 1.0.16: hover preview (audio as GTK3, optional video box).
+    add_executable(rox-qt-hover-test
+        tests/test_hover.cpp
+        src/hoverpreview.cpp src/hoverpreview.h
+        src/roxoptions.cpp src/roxoptions.h)
+    target_include_directories(rox-qt-hover-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(rox-qt-hover-test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+    add_test(NAME hover_preview COMMAND rox-qt-hover-test)
+    set_tests_properties(hover_preview PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 60)
 endif()

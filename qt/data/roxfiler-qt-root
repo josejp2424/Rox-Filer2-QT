@@ -34,12 +34,14 @@ palette=""
 snapshot_style=""
 snapshot_icon=""
 snapshot_font=""
+snapshot_platform=""
 case "$snapshot" in
     PALETTE=*)
         palette=$(printf '%s\n' "$snapshot" | sed -n '1s/^PALETTE=//p')
         snapshot_style=$(printf '%s\n' "$snapshot" | sed -n '2s/^STYLE=//p')
         snapshot_icon=$(printf '%s\n' "$snapshot" | sed -n '3s/^ICON=//p')
         snapshot_font=$(printf '%s\n' "$snapshot" | sed -n '4s/^FONT=//p')
+        snapshot_platform=$(printf '%s\n' "$snapshot" | sed -n '5s/^PLATFORM=//p')
         ;;
 esac
 set --
@@ -49,6 +51,12 @@ for name in LANG LANGUAGE LC_MESSAGES LC_ALL \
             KDE_FULL_SESSION KDE_SESSION_VERSION QT_SCALE_FACTOR QT_FONT_DPI \
             QT_AUTO_SCREEN_SCALE_FACTOR QT_ENABLE_HIGHDPI_SCALING \
             QT_PLUGIN_PATH XDG_DATA_DIRS XDG_CONFIG_DIRS; do
+    # The palette, icons and font already come from the CALLING USER's GTK3
+    # theme (snapshot above). Root must not start its own GTK3 platform theme:
+    # it would read root's GTK settings instead of the user's.
+    if [ "$name" = QT_QPA_PLATFORMTHEME ] && [ "$snapshot_platform" = gtk3 ]; then
+        continue
+    fi
     eval "value=\${$name-}"
     if [ -n "$value" ]; then
         set -- "$@" "--env=$name=$value"

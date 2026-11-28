@@ -764,16 +764,32 @@ Cél: %2</translation>
     <context>
         <name>HoverPreview</name>
         <message>
-            <source>mpv is not installed: audio/video preview on hover is unavailable.</source>
-            <translation>Az mpv nincs telepítve: az egérrel történő hang-/videóelőnézet nem érhető el.</translation>
+            <source>This session cannot show video in the preview box: video files are previewed as sound only.</source>
+            <translation>Ez a munkamenet nem tud videót megjeleníteni az előnézeti keretben: a videóknak csak a hangja szól.</translation>
         </message>
         <message>
-            <source>Wayland session: video files are previewed as audio only.</source>
-            <translation>Wayland munkamenet: a videófájlok előnézete csak hangként érhető el.</translation>
+            <source>mpv is not installed: audio preview on hover is unavailable.</source>
+            <translation>Az mpv nincs telepítve: a hang előnézete a mutató alatt nem érhető el.</translation>
         </message>
     </context>
     <context>
         <name>MainWindow</name>
+        <message>
+            <source>Preview video when the pointer rests on a file (requires mpv)</source>
+            <translation>Videó előnézete, amikor a mutató a fájlon marad (mpv szükséges)</translation>
+        </message>
+        <message>
+            <source>Video preview is an addition of the Qt edition and is off by default. The video plays with sound in a small box next to the pointer and stops when the pointer moves away. On Wayland, and in root windows that play through run-as-spot, video files are previewed as sound only.</source>
+            <translation>A videóelőnézet a Qt-kiadás kiegészítése, alapértelmezetten ki van kapcsolva. A videó hanggal játszódik le egy kis keretben a mutató mellett, és leáll, amikor a mutató elmozdul. Waylanden, valamint a run-as-spot segítségével lejátszó root ablakokban a videóknak csak a hangja szól.</translation>
+        </message>
+        <message>
+            <source>New Rox-Filer2-QT instances:</source>
+            <translation>Új Rox-Filer2-QT-példányok:</translation>
+        </message>
+        <message>
+            <source>New Tab: folders opened from other programs, from the command line or in a new window appear as tabs of the first window. The New Window menu command always opens a separate window.</source>
+            <translation>Új lap: a más programokból, a parancssorból vagy új ablakban megnyitott mappák az első ablak lapjaiként jelennek meg. Az Új ablak menüparancs mindig külön ablakot nyit.</translation>
+        </message>
         <message>
             <source>Select All</source>
             <translation>Az összes kijelölése</translation>
@@ -1183,12 +1199,12 @@ Cél: %2</translation>
             <translation>A ROX-Filer2-QT névjegye</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Qt6 file manager for &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Qt6 fájlkezelő az &lt;b&gt;Essora SonicDE&lt;/b&gt; számára.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Qt6 file manager and desktop.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Qt6 fájlkezelő és asztal.&lt;/p&gt;</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Built with Essora Qt %1, exclusive to SonicDE.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Essora Qt %1 használatával készült, kizárólag SonicDE-hez.&lt;br&gt;Ikontéma: essora-dark-teal.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Built with Essora Qt %1.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Essora Qt %1 használatával készült.&lt;br&gt;Ikontéma: essora-dark-teal.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>&lt;p&gt;Based on ROX-Filer2 and distributed under its free software license.&lt;/p&gt;</source>
@@ -1223,8 +1239,8 @@ Cél: %2</translation>
             <translation>Bélyegképek megjelenítése</translation>
         </message>
         <message>
-            <source>Play audio and video when the pointer rests on a file (requires mpv)</source>
-            <translation>Hang és videó lejátszása, ha a mutató egy fájl felett áll (mpv szükséges)</translation>
+            <source>Preview audio when the pointer rests on a file (requires mpv)</source>
+            <translation>Hang előnézete, amikor a mutató a fájlon marad (mpv szükséges)</translation>
         </message>
         <message>
             <source>ROX-Filer2-QT (ROOT)</source>
@@ -1465,6 +1481,18 @@ Cél: %2</translation>
         <message>
             <source>Show mounted image icons (ISO, SFS, IMG)</source>
             <translation>Csatolt lemezképek ikonjainak megjelenítése (ISO, SFS, IMG)</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>SonicDE mód kényszerítése (csak meghajtóikonok)</translation>
+        </message>
+        <message>
+            <source>OFF: ROX manages the full Qt6 desktop when started with --desktop, regardless of SonicDE being installed. ON: only partition and drive icons are shown; ROX does not manage the wallpaper. Changing modes takes effect for running ROX processes.</source>
+            <translation>KI: a ROX a teljes Qt6 asztalt kezeli a --desktop kapcsolóval akkor is, ha a SonicDE telepítve van. BE: csak partíció- és meghajtóikonok; a háttérképet nem a ROX kezeli. A változás a futó ROX folyamatokra is érvényes.</translation>
+        </message>
+        <message>
+            <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
+            <translation>SonicDE módban az ikonok külön folyamatban futnak. A teljes Qt6 asztalhoz kapcsolja ki ezt a módot, majd indítsa a rox-filer2-qt --desktop parancsot a Fluxbox2-Qt alatt. Csak X11/XLibre.</translation>
         </message>
     </context>
     <context>
@@ -2137,6 +2165,436 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Unable to unmount image '%1': %2</source>
             <translation>Nem választható le a(z) '%1' lemezkép: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopShell</name>
+        <message>
+            <source>Add an application</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add application…</source>
+            <translation>Alkalmazás hozzáadása…</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>Megjelenés</translation>
+        </message>
+        <message>
+            <source>Application launchers (*.desktop)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Arrange icons</source>
+            <translation>Ikonok rendezése</translation>
+        </message>
+        <message>
+            <source>Background color…</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Base color</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Bottom left</source>
+            <translation>Bal alsó</translation>
+        </message>
+        <message>
+            <source>Bottom right</source>
+            <translation>Jobb alsó</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>Böngésző</translation>
+        </message>
+        <message>
+            <source>Browse…</source>
+            <translation>Tallózás…</translation>
+        </message>
+        <message>
+            <source>Center</source>
+            <translation>Középre</translation>
+        </message>
+        <message>
+            <source>Change icon…</source>
+            <translation>Ikon módosítása…</translation>
+        </message>
+        <message>
+            <source>Change wallpaper…</source>
+            <translation>Háttérkép módosítása…</translation>
+        </message>
+        <message>
+            <source>Choose icon</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Choose wallpaper</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Másolás</translation>
+        </message>
+        <message>
+            <source>Could not create this folder.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not launch: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not open: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not rename this item.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop file operation</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop preferences…</source>
+            <translation>Asztali beállítások…</translation>
+        </message>
+        <message>
+            <source>Desktop wallpaper</source>
+            <translation>Asztali háttérkép</translation>
+        </message>
+        <message>
+            <source>Drive icon position</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drive layout</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drop files on Desktop</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Hiba</translation>
+        </message>
+        <message>
+            <source>Fill</source>
+            <translation>Kitöltés</translation>
+        </message>
+        <message>
+            <source>Fit</source>
+            <translation>Illesztés</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>Saját mappa</translation>
+        </message>
+        <message>
+            <source>Horizontal</source>
+            <translation>Vízszintes</translation>
+        </message>
+        <message>
+            <source>How would you like to add these files to the Desktop?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Icon size</source>
+            <translation>Ikonméret</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>Kép</translation>
+        </message>
+        <message>
+            <source>Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Invalid name</source>
+            <translation>Érvénytelen név</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>Hivatkozás</translation>
+        </message>
+        <message>
+            <source>Mount</source>
+            <translation>Csatolás</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Áthelyezés</translation>
+        </message>
+        <message>
+            <source>Move %1 selected items to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move '%1' to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move to Trash</source>
+            <translation>Kukába helyezés</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Név</translation>
+        </message>
+        <message>
+            <source>New folder</source>
+            <translation>Új mappa</translation>
+        </message>
+        <message>
+            <source>New folder…</source>
+            <translation>Új mappa…</translation>
+        </message>
+        <message>
+            <source>New name</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application handles the Trash URL.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application is associated with this file.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Only local files can be dropped on the desktop.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Megnyitás</translation>
+        </message>
+        <message>
+            <source>Open Desktop folder</source>
+            <translation>Asztal mappa megnyitása</translation>
+        </message>
+        <message>
+            <source>Open icons with a single click</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>Beillesztés</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-Qt Desktop preferences</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Frissítés</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>Átnevezés</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>Átnevezés…</translation>
+        </message>
+        <message>
+            <source>Show Browser</source>
+            <translation>Böngésző megjelenítése</translation>
+        </message>
+        <message>
+            <source>Show Home</source>
+            <translation>Saját mappa megjelenítése</translation>
+        </message>
+        <message>
+            <source>Show Terminal</source>
+            <translation>Terminál megjelenítése</translation>
+        </message>
+        <message>
+            <source>Show Trash</source>
+            <translation>Kuka megjelenítése</translation>
+        </message>
+        <message>
+            <source>Show disk and image icons</source>
+            <translation>Meghajtó- és lemezképikonok</translation>
+        </message>
+        <message>
+            <source>Show internal drives</source>
+            <translation>Belső meghajtók</translation>
+        </message>
+        <message>
+            <source>Show removable drives</source>
+            <translation>Cserélhető meghajtók</translation>
+        </message>
+        <message>
+            <source>Snap icons to grid</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Stretch</source>
+            <translation>Nyújtás</translation>
+        </message>
+        <message>
+            <source>Terminal</source>
+            <translation>Terminál</translation>
+        </message>
+        <message>
+            <source>The launcher already exists or cannot be copied.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The name must not contain a slash.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The selected image cannot be opened.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Mozaik</translation>
+        </message>
+        <message>
+            <source>Top left</source>
+            <translation>Bal felső</translation>
+        </message>
+        <message>
+            <source>Top right</source>
+            <translation>Jobb felső</translation>
+        </message>
+        <message>
+            <source>Trash</source>
+            <translation>Kuka</translation>
+        </message>
+        <message>
+            <source>Unable to launch</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unable to open</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unmount</source>
+            <translation>Leválasztás</translation>
+        </message>
+        <message>
+            <source>Use default icon</source>
+            <translation>Alapértelmezett ikon</translation>
+        </message>
+        <message>
+            <source>Vertical</source>
+            <translation>Függőleges</translation>
+        </message>
+        <message>
+            <source>Wallpaper</source>
+            <translation>Háttérkép</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>SonicDE mód kényszerítése (csak meghajtóikonok)</translation>
+        </message>
+        <message>
+            <source>Arrange partition icons automatically (avoid overlap)</source>
+            <translation>Partícióikonok automatikus elrendezése (átfedések elkerülése)</translation>
+        </message>
+        <message>
+            <source>Place partition icons as one group (same layout as Rox-Filer2 GTK3)</source>
+            <translation>Partícióikonok egy csoportban (mint a Rox-Filer2 GTK3-ban)</translation>
+        </message>
+        <message>
+            <source>Drive cell width</source>
+            <translation>Meghajtócella szélessége</translation>
+        </message>
+        <message>
+            <source>Drive cell height</source>
+            <translation>Meghajtócella magassága</translation>
+        </message>
+        <message>
+            <source>Drive horizontal offset</source>
+            <translation>Meghajtók vízszintes eltolása</translation>
+        </message>
+        <message>
+            <source>Drive vertical offset</source>
+            <translation>Meghajtók függőleges eltolása</translation>
+        </message>
+        <message>
+            <source>Click a wallpaper to apply it (images in %1)</source>
+            <translation>Kattintson egy háttérképre az alkalmazáshoz (képek: %1)</translation>
+        </message>
+        <message>
+            <source>Choose image…</source>
+            <translation>Kép kiválasztása…</translation>
+        </message>
+        <message>
+            <source>No images found in %1.</source>
+            <translation>Nem található kép itt: %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxController</name>
+        <message>
+            <source>Rox-Filer2-QT</source>
+            <translation>Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>File doesn&apos;t exist, or I can&apos;t access it:
+%1</source>
+            <translation>A fájl nem létezik vagy nem érhető el:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not open:
+%1</source>
+            <translation>Nem sikerült megnyitni:
+%1</translation>
+        </message>
+        <message>
+            <source>&apos;%1&apos; is not a valid URI</source>
+            <translation>Érvénytelen URI: &quot;%1&quot;</translation>
+        </message>
+        <message>
+            <source>Non-local URL %1</source>
+            <translation>Nem helyi URL: %1</translation>
+        </message>
+        <message>
+            <source>%1 not accessable</source>
+            <translation>%1 nem elérhető</translation>
+        </message>
+        <message>
+            <source>%1: no handler for %2</source>
+            <translation>%1: nincs kezelő ehhez: %2</translation>
+        </message>
+        <message>
+            <source>Unknown style &apos;%1&apos;</source>
+            <translation>Ismeretlen stílus: &quot;%1&quot;</translation>
+        </message>
+        <message>
+            <source>Unknown details type &apos;%1&apos;</source>
+            <translation>Ismeretlen részletezési mód: &quot;%1&quot;</translation>
+        </message>
+        <message>
+            <source>Unknown sorting type &apos;%1&apos;</source>
+            <translation>Ismeretlen rendezési mód: &quot;%1&quot;</translation>
+        </message>
+        <message>
+            <source>%1 is not implemented in Rox-Filer2-QT yet</source>
+            <translation>%1 még nincs megvalósítva a Rox-Filer2-QT-ben</translation>
+        </message>
+        <message>
+            <source>Attempt to invoke unknown SOAP method &apos;%1&apos;</source>
+            <translation>Kísérlet ismeretlen SOAP-metódus hívására: &quot;%1&quot;</translation>
+        </message>
+        <message>
+            <source>Running as user &apos;%1&apos;</source>
+            <translation>Felhasználó: &quot;%1&quot;</translation>
         </message>
     </context>
 </TS>

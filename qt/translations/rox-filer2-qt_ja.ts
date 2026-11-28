@@ -762,16 +762,32 @@ Destination: %2</source>
     <context>
         <name>HoverPreview</name>
         <message>
-            <source>mpv is not installed: audio/video preview on hover is unavailable.</source>
-            <translation>mpv がインストールされていません。マウスを重ねた際の音声・動画プレビューは利用できません。</translation>
+            <source>This session cannot show video in the preview box: video files are previewed as sound only.</source>
+            <translation>このセッションではプレビュー枠に動画を表示できません: 動画は音声のみでプレビューされます。</translation>
         </message>
         <message>
-            <source>Wayland session: video files are previewed as audio only.</source>
-            <translation>Wayland セッション: 動画ファイルは音声のみプレビューされます。</translation>
+            <source>mpv is not installed: audio preview on hover is unavailable.</source>
+            <translation>mpv がインストールされていません: ポインターを置いたときの音声プレビューは利用できません。</translation>
         </message>
     </context>
     <context>
         <name>MainWindow</name>
+        <message>
+            <source>Preview video when the pointer rests on a file (requires mpv)</source>
+            <translation>ポインターをファイル上に置いたとき動画をプレビュー (mpv が必要)</translation>
+        </message>
+        <message>
+            <source>Video preview is an addition of the Qt edition and is off by default. The video plays with sound in a small box next to the pointer and stops when the pointer moves away. On Wayland, and in root windows that play through run-as-spot, video files are previewed as sound only.</source>
+            <translation>動画プレビューは Qt 版の追加機能で、既定では無効です。動画はポインターの横の小さな枠に音声付きで再生され、ポインターを動かすと停止します。Wayland、および run-as-spot で再生する root ウィンドウでは、動画は音声のみでプレビューされます。</translation>
+        </message>
+        <message>
+            <source>New Rox-Filer2-QT instances:</source>
+            <translation>新しい Rox-Filer2-QT インスタンス:</translation>
+        </message>
+        <message>
+            <source>New Tab: folders opened from other programs, from the command line or in a new window appear as tabs of the first window. The New Window menu command always opens a separate window.</source>
+            <translation>新しいタブ: 他のプログラムやコマンドラインから、または新しいウィンドウで開いたフォルダーは、最初のウィンドウのタブとして表示されます。メニューの「新規ウィンドウ」は常に別のウィンドウを開きます。</translation>
+        </message>
         <message>
             <source>Select All</source>
             <translation>全て選択</translation>
@@ -1181,12 +1197,12 @@ Destination: %2</source>
             <translation>ROX-Filer2-QT について</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Qt6 file manager for &lt;b&gt;Essora SonicDE&lt;/b&gt;.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;&lt;b&gt;Essora SonicDE&lt;/b&gt; 用 Qt6 ファイルマネージャーです。&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Qt6 file manager and desktop.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Qt6 ファイルマネージャー兼デスクトップです。&lt;/p&gt;</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Built with Essora Qt %1, exclusive to SonicDE.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;SonicDE 専用の Essora Qt %1 でビルドされています。&lt;br&gt;アイコンテーマ: essora-dark-teal.&lt;/p&gt;</translation>
+            <source>&lt;p&gt;Built with Essora Qt %1.&lt;br&gt;Icon theme: essora-dark-teal.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Essora Qt %1 でビルドされています。&lt;br&gt;アイコンテーマ: essora-dark-teal.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>&lt;p&gt;Based on ROX-Filer2 and distributed under its free software license.&lt;/p&gt;</source>
@@ -1221,8 +1237,8 @@ Destination: %2</source>
             <translation>画像のサムネイルを表示</translation>
         </message>
         <message>
-            <source>Play audio and video when the pointer rests on a file (requires mpv)</source>
-            <translation>ポインターをファイルに置いたとき音声と動画を再生 (mpv が必要)</translation>
+            <source>Preview audio when the pointer rests on a file (requires mpv)</source>
+            <translation>ポインターをファイル上に置いたとき音声をプレビュー (mpv が必要)</translation>
         </message>
         <message>
             <source>ROX-Filer2-QT (ROOT)</source>
@@ -1463,6 +1479,18 @@ Destination: %2</source>
         <message>
             <source>Show mounted image icons (ISO, SFS, IMG)</source>
             <translation>マウント済みイメージのアイコンを表示 (ISO, SFS, IMG)</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>SonicDE モードを強制（ドライブアイコンのみ）</translation>
+        </message>
+        <message>
+            <source>OFF: ROX manages the full Qt6 desktop when started with --desktop, regardless of SonicDE being installed. ON: only partition and drive icons are shown; ROX does not manage the wallpaper. Changing modes takes effect for running ROX processes.</source>
+            <translation>オフ: SonicDE がインストールされていても --desktop で ROX が Qt6 デスクトップ全体を管理します。オン: パーティションとドライブのアイコンのみを表示し、壁紙は管理しません。変更は実行中の ROX に反映されます。</translation>
+        </message>
+        <message>
+            <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
+            <translation>SonicDE モードではアイコンは別プロセスで動作します。Qt6 デスクトップ全体を使うにはこのモードをオフにし、Fluxbox2-Qt から rox-filer2-qt --desktop を起動してください。X11/XLibre のみ。</translation>
         </message>
     </context>
     <context>
@@ -2135,6 +2163,436 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Unable to unmount image '%1': %2</source>
             <translation>イメージ '%1' をアンマウントできません: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopShell</name>
+        <message>
+            <source>Add an application</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add application…</source>
+            <translation>アプリを追加…</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>外観</translation>
+        </message>
+        <message>
+            <source>Application launchers (*.desktop)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Arrange icons</source>
+            <translation>アイコンを整列</translation>
+        </message>
+        <message>
+            <source>Background color…</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Base color</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Bottom left</source>
+            <translation>左下</translation>
+        </message>
+        <message>
+            <source>Bottom right</source>
+            <translation>右下</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>ブラウザー</translation>
+        </message>
+        <message>
+            <source>Browse…</source>
+            <translation>参照…</translation>
+        </message>
+        <message>
+            <source>Center</source>
+            <translation>中央</translation>
+        </message>
+        <message>
+            <source>Change icon…</source>
+            <translation>アイコンを変更…</translation>
+        </message>
+        <message>
+            <source>Change wallpaper…</source>
+            <translation>壁紙を変更…</translation>
+        </message>
+        <message>
+            <source>Choose icon</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Choose wallpaper</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>コピー</translation>
+        </message>
+        <message>
+            <source>Could not create this folder.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not launch: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not open: %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Could not rename this item.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop file operation</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Desktop preferences…</source>
+            <translation>デスクトップの設定…</translation>
+        </message>
+        <message>
+            <source>Desktop wallpaper</source>
+            <translation>デスクトップの壁紙</translation>
+        </message>
+        <message>
+            <source>Drive icon position</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drive layout</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Drop files on Desktop</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>エラー</translation>
+        </message>
+        <message>
+            <source>Fill</source>
+            <translation>全面表示</translation>
+        </message>
+        <message>
+            <source>Fit</source>
+            <translation>全体表示</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>ホーム</translation>
+        </message>
+        <message>
+            <source>Horizontal</source>
+            <translation>横方向</translation>
+        </message>
+        <message>
+            <source>How would you like to add these files to the Desktop?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Icon size</source>
+            <translation>アイコンのサイズ</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>画像</translation>
+        </message>
+        <message>
+            <source>Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Invalid name</source>
+            <translation>無効な名前</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>リンク</translation>
+        </message>
+        <message>
+            <source>Mount</source>
+            <translation>マウント</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>移動</translation>
+        </message>
+        <message>
+            <source>Move %1 selected items to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move '%1' to Trash?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Move to Trash</source>
+            <translation>ゴミ箱に移動</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>名前</translation>
+        </message>
+        <message>
+            <source>New folder</source>
+            <translation>新しいフォルダー</translation>
+        </message>
+        <message>
+            <source>New folder…</source>
+            <translation>新しいフォルダー…</translation>
+        </message>
+        <message>
+            <source>New name</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application handles the Trash URL.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No application is associated with this file.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Only local files can be dropped on the desktop.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>開く</translation>
+        </message>
+        <message>
+            <source>Open Desktop folder</source>
+            <translation>デスクトップフォルダーを開く</translation>
+        </message>
+        <message>
+            <source>Open icons with a single click</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>貼り付け</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-Qt Desktop preferences</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>更新</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>名前の変更</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>名前の変更…</translation>
+        </message>
+        <message>
+            <source>Show Browser</source>
+            <translation>ブラウザーを表示</translation>
+        </message>
+        <message>
+            <source>Show Home</source>
+            <translation>ホームを表示</translation>
+        </message>
+        <message>
+            <source>Show Terminal</source>
+            <translation>端末を表示</translation>
+        </message>
+        <message>
+            <source>Show Trash</source>
+            <translation>ゴミ箱を表示</translation>
+        </message>
+        <message>
+            <source>Show disk and image icons</source>
+            <translation>ドライブとイメージを表示</translation>
+        </message>
+        <message>
+            <source>Show internal drives</source>
+            <translation>内蔵ドライブを表示</translation>
+        </message>
+        <message>
+            <source>Show removable drives</source>
+            <translation>リムーバブルドライブを表示</translation>
+        </message>
+        <message>
+            <source>Snap icons to grid</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Stretch</source>
+            <translation>引き伸ばす</translation>
+        </message>
+        <message>
+            <source>Terminal</source>
+            <translation>端末</translation>
+        </message>
+        <message>
+            <source>The launcher already exists or cannot be copied.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The name must not contain a slash.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>The selected image cannot be opened.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>並べて表示</translation>
+        </message>
+        <message>
+            <source>Top left</source>
+            <translation>左上</translation>
+        </message>
+        <message>
+            <source>Top right</source>
+            <translation>右上</translation>
+        </message>
+        <message>
+            <source>Trash</source>
+            <translation>ゴミ箱</translation>
+        </message>
+        <message>
+            <source>Unable to launch</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unable to open</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unmount</source>
+            <translation>アンマウント</translation>
+        </message>
+        <message>
+            <source>Use default icon</source>
+            <translation>既定のアイコンを使用</translation>
+        </message>
+        <message>
+            <source>Vertical</source>
+            <translation>縦方向</translation>
+        </message>
+        <message>
+            <source>Wallpaper</source>
+            <translation>壁紙</translation>
+        </message>
+        <message>
+            <source>Force SonicDE mode (drive icons only)</source>
+            <translation>SonicDE モードを強制（ドライブアイコンのみ）</translation>
+        </message>
+        <message>
+            <source>Arrange partition icons automatically (avoid overlap)</source>
+            <translation>パーティションアイコンを自動整列（重なりを防止）</translation>
+        </message>
+        <message>
+            <source>Place partition icons as one group (same layout as Rox-Filer2 GTK3)</source>
+            <translation>パーティションアイコンを 1 つのグループとして配置 (Rox-Filer2 GTK3 と同じ配置)</translation>
+        </message>
+        <message>
+            <source>Drive cell width</source>
+            <translation>ドライブのセル幅</translation>
+        </message>
+        <message>
+            <source>Drive cell height</source>
+            <translation>ドライブのセル高さ</translation>
+        </message>
+        <message>
+            <source>Drive horizontal offset</source>
+            <translation>ドライブの水平オフセット</translation>
+        </message>
+        <message>
+            <source>Drive vertical offset</source>
+            <translation>ドライブの垂直オフセット</translation>
+        </message>
+        <message>
+            <source>Click a wallpaper to apply it (images in %1)</source>
+            <translation>壁紙をクリックすると適用されます (画像の場所: %1)</translation>
+        </message>
+        <message>
+            <source>Choose image…</source>
+            <translation>画像を選択…</translation>
+        </message>
+        <message>
+            <source>No images found in %1.</source>
+            <translation>%1 に画像が見つかりません。</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxController</name>
+        <message>
+            <source>Rox-Filer2-QT</source>
+            <translation>Rox-Filer2-QT</translation>
+        </message>
+        <message>
+            <source>File doesn&apos;t exist, or I can&apos;t access it:
+%1</source>
+            <translation>ファイルが存在していないかアクセスできません:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not open:
+%1</source>
+            <translation>開けませんでした:
+%1</translation>
+        </message>
+        <message>
+            <source>&apos;%1&apos; is not a valid URI</source>
+            <translation>&apos;%1&apos; は有効な URI ではありません</translation>
+        </message>
+        <message>
+            <source>Non-local URL %1</source>
+            <translation>非ローカル URL %1</translation>
+        </message>
+        <message>
+            <source>%1 not accessable</source>
+            <translation>&apos;%1&apos; にアクセスできません</translation>
+        </message>
+        <message>
+            <source>%1: no handler for %2</source>
+            <translation>%1: %2 のハンドラがありません</translation>
+        </message>
+        <message>
+            <source>Unknown style &apos;%1&apos;</source>
+            <translation>不明なスタイル &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown details type &apos;%1&apos;</source>
+            <translation>不明な詳細の種類 &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>Unknown sorting type &apos;%1&apos;</source>
+            <translation>不明な並べ替え方法 &apos;%1&apos;</translation>
+        </message>
+        <message>
+            <source>%1 is not implemented in Rox-Filer2-QT yet</source>
+            <translation>%1 は Rox-Filer2-QT ではまだ実装されていません</translation>
+        </message>
+        <message>
+            <source>Attempt to invoke unknown SOAP method &apos;%1&apos;</source>
+            <translation>不明な SOAP メソッド &apos;%1&apos; を呼び出そうとしました</translation>
+        </message>
+        <message>
+            <source>Running as user &apos;%1&apos;</source>
+            <translation>ユーザ &apos;%1&apos; で実行</translation>
         </message>
     </context>
 </TS>

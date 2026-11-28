@@ -339,9 +339,27 @@ private:
         });
     }
     void refresh() {
+        // When the full Qt6 desktop is active it owns the drive icons.
+        // Do not leave the SonicDE companion floating above the Fluxbox2-Qt
+        // desktop. The session lock is checked non-blockingly every poll.
+        const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+        const QString directory = !runtime.isEmpty() && QFileInfo(runtime).isDir()
+            ? runtime : QDir::tempPath();
+        QLockFile desktopLock(QDir(directory).filePath(
+            QStringLiteral("rox-qt-desktop-%1.lock").arg(getuid())));
+        desktopLock.setStaleLockTime(0);
+        if (!desktopLock.tryLock(0)) {
+            trace(QStringLiteral("full Qt desktop detected; leaving drive-only mode"));
+            QCoreApplication::quit();
+            return;
+        }
+        desktopLock.unlock();
         QSettings settings;
         settings.sync();
-        if (!m_force && !settings.value(QStringLiteral("desktop/drivesEnabled"), false).toBool()) {
+        // Presence of SonicDE alone never enables the helper. The user must
+        // explicitly select SonicDE mode in ROX Options; --force is a manual
+        // one-shot override for diagnostics and nonstandard sessions.
+        if (!m_force && !settings.value(QStringLiteral("desktop/sonicMode"), false).toBool()) {
             trace(QStringLiteral("disabled; exiting"));
             QCoreApplication::quit();
             return;
@@ -483,7 +501,9 @@ int main(int argc, char **argv)
         return 1;
     }
     const bool force = app.arguments().contains(QStringLiteral("--force"));
-    if (!force && !QSettings().value(QStringLiteral("desktop/drivesEnabled"), false).toBool()) return 0;
+    QSettings desktopMode;
+    desktopMode.sync();
+    if (!force && !desktopMode.value(QStringLiteral("desktop/sonicMode"), false).toBool()) return 0;
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     const QString directory = !runtime.isEmpty() && QFileInfo(runtime).isDir() ? runtime : QDir::tempPath();
     QLockFile lock(QDir(directory).filePath(QStringLiteral("rox-qt-drives-%1.lock").arg(getuid())));

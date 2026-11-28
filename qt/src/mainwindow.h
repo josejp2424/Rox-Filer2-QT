@@ -24,6 +24,22 @@ public:
     explicit MainWindow(const QStringList &initialPaths = {}, QWidget *parent = nullptr);
     ~MainWindow() override;
 
+    // Used by RoxController (command line, other processes, -R).
+    BrowserPage *activePage() const { return currentPage(); }
+    QList<BrowserPage *> pages() const;
+    void openInNewTab(const QString &path);
+    void navigateCurrent(const QString &path);
+    // GTK3 filer_close_recursive(): close what shows `path` or a subfolder.
+    void closePagesUnder(const QString &path);
+    // GTK3 examine(): `path` changed on disk, rescan what shows it.
+    void examinePath(const QString &path);
+    // GTK3 paired windows == the F3 split view of the Qt edition.
+    void openPaired(const QString &left, const QString &right);
+    void showOptions();
+    // A hidden window used only for --config-rox must not save its geometry
+    // or path over the real ones.
+    void setPersistState(bool persist) { m_persistState = persist; }
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -49,6 +65,7 @@ private:
     void buildMenus();
     void rebuildBookmarks();
     void rebuildDevices();
+    bool handleEjectClick(QEvent *event);
     QList<DeviceInfo> enumerateBlockDevices() const;
     QString mountPointForDevice(const QString &device) const;
     void addTab(const QString &path, bool makeCurrent = true);
@@ -73,7 +90,6 @@ private:
     void editBookmarks();
     void showHelp();
     void showAbout();
-    void showOptions();
     void copyOrMoveToOtherPane(bool move);
 
     QSplitter *m_rootSplitter = nullptr;
@@ -100,4 +116,5 @@ private:
     QAction *m_previewToggle = nullptr;
     QAction *m_sidebarToggle = nullptr;
     QAction *m_terminal = nullptr;
+    bool m_persistState = true;
 };

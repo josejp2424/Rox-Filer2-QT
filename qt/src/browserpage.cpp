@@ -1,4 +1,6 @@
 #include "browserpage.h"
+
+#include <QDir>
 #include "filepane.h"
 
 #include <QApplication>
@@ -97,4 +99,27 @@ void BrowserPage::toggleSplit()
     m_right->setIconMode(m_left->iconMode());
     m_right->show();
     m_splitter->setSizes({1, 1});
+}
+
+QString BrowserPage::leftPanePath() const
+{
+    return m_left->currentPath();
+}
+
+QString BrowserPage::rightPanePath() const
+{
+    return m_right->currentPath();
+}
+
+// GTK3 filer_pair_open(): LEFT in this pane, RIGHT beside it. Without RIGHT
+// the other pane shows the same folder, as the F3 split does.
+void BrowserPage::setSplitPaths(const QString &left, const QString &right)
+{
+    if (!left.isEmpty() && QDir::cleanPath(left) != QDir::cleanPath(m_left->currentPath()))
+        m_left->navigate(left);
+    if (!m_right->isVisible())
+        toggleSplit();
+    const QString target = right.isEmpty() ? m_left->currentPath() : right;
+    if (QDir::cleanPath(target) != QDir::cleanPath(m_right->currentPath()))
+        m_right->navigate(target);
 }

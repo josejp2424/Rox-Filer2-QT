@@ -28,6 +28,12 @@ public:
     void setIconMode(bool icons);
     void toggleSplit();
 
+    // Used by RoxController.
+    QString leftPanePath() const;
+    QString rightPanePath() const;
+    FilePane *leftPane() const { return m_left; }
+    void setSplitPaths(const QString &left, const QString &right);
+
 signals:
     void currentPathChanged(const QString &path);
     void selectionPathChanged(const QString &path);

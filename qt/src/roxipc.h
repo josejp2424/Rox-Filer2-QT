@@ -13,6 +13,9 @@
  * ($XDG_RUNTIME_DIR is only used when it belongs to the effective user; root
  * processes started from a user session fall back to /tmp/rox-filer2-qt-0.)
  *
+ * Administrative snapshots add a short theme digest to the filer socket name.
+ * The desktop socket is unchanged.
+ *
  * The socket is created with user-only access and every connection's peer
  * UID is checked, so another account can never drive this filer.
  */

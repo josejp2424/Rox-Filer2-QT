@@ -775,6 +775,14 @@ Destination : %2</translation>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>Fichiers récents en gras (minutes) :</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>Désactivé</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>Prévisualiser la vidéo lorsque le pointeur reste sur un fichier (nécessite mpv)</translation>
         </message>
@@ -2595,6 +2603,53 @@ Total : %3 (%4 octets)</translation>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>Exécution en tant qu&apos;utilisateur &apos;%1&apos;</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>Périphériques portables</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>Périphérique MTP</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>Appareil photo (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Média</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>Impossible de monter « %1 ».</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>Impossible de démonter « %1 ».</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>Le programme requis &apos;%1&apos; est introuvable.</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>L&apos;opération a expiré.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>Le périphérique est occupé. Réessayez une fois l’opération terminée.</translation>
         </message>
     </context>
 </TS>

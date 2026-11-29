@@ -3,7 +3,9 @@
  * Uses small bottom-layer tool windows, not a full-screen desktop overlay.
  */
 #include "drivemount.h"
+#include "sessiontheme.h"
 #include "imagemounter.h"
+#include "portabledevices.h"
 #include <QApplication>
 #include <QCoreApplication>
 #include <QContextMenuEvent>
@@ -52,6 +54,10 @@ struct Drive {
     bool image = false;
     bool protectedImage = false;
     QString imagePath;
+    bool portable = false;     // phone, camera or iPhone (PortableDevices)
+    QString portableKey;
+    QString transportName;
+    QStringList iconNames;
 };
 
 QString debugPath()
@@ -134,6 +140,20 @@ QList<Drive> enumerate()
     std::sort(out.begin(), out.end(), [](const Drive &a, const Drive &b) {
         return QString::localeAwareCompare(a.label, b.label) < 0;
     });
+    // Portable devices (GTK3 drives.c): listed with the removable drives.
+    for (const PortableDevices::Device &p : PortableDevices::Monitor::instance()->devices()) {
+        Drive d;
+        d.path = p.key();
+        d.portableKey = p.key();
+        d.label = p.label.isEmpty() ? p.id : p.label;
+        d.mount = p.mountPoint;
+        d.fsType = p.fsType;
+        d.removable = true;
+        d.portable = true;
+        d.transportName = p.transportName();
+        d.iconNames = p.iconNames();
+        out.append(d);
+    }
     return out;
 }
 
@@ -155,7 +175,7 @@ public:
         sizePx = iconSize;
         backgroundEnabled = drawBackground;
         setFixedSize(qMax(100, iconSize + 36), iconSize + 48);
-        QStringList info = {drive.label, drive.path,
+        QStringList info = {drive.label, drive.portable ? drive.transportName : drive.path,
             drive.mount.isEmpty() ? tr("Not mounted") : drive.mount};
         if (drive.image) {
             if (!drive.imagePath.isEmpty()) info << drive.imagePath;
@@ -190,6 +210,9 @@ protected:
             : (drive.removable ? QStringLiteral("drive-removable-media")
                                : QStringLiteral("drive-harddisk"));
         QIcon icon = QIcon::fromTheme(iconName);
+        for (const QString &name : drive.iconNames) {
+            if (QIcon::hasThemeIcon(name)) { icon = QIcon::fromTheme(name); break; }
+        }
         if (icon.isNull()) icon = QApplication::style()->standardIcon(QStyle::SP_DriveHDIcon);
         const QPixmap pix = icon.pixmap(sizePx, sizePx);
         painter.drawPixmap((width() - sizePx) / 2, 5, pix);
@@ -272,7 +295,7 @@ protected:
         else if (choice == info) {
             QMessageBox::information(this, tr("Drive information"),
                   QStringLiteral("%1\n%2\n%3\n%4\n%5")
-                    .arg(drive.label, drive.path, drive.fsType,
+                    .arg(drive.label, drive.portable ? drive.transportName : drive.path, drive.fsType,
                          drive.mount.isEmpty() ? tr("Not mounted") : drive.mount,
                          drive.imagePath));
         }
@@ -287,6 +310,8 @@ class DesktopDriveController final : public QObject {
 public:
     explicit DesktopDriveController(bool force, QObject *parent = nullptr) : QObject(parent), m_force(force) {
         connect(&poll, &QTimer::timeout, this, [this] { refresh(); });
+        connect(PortableDevices::Monitor::instance(), &PortableDevices::Monitor::changed,
+                this, [this] { refresh(); });
         poll.setInterval(4000);
         poll.start();
         refresh();
@@ -300,6 +325,33 @@ private:
         }
         if (operation == QStringLiteral("open") && !d.mount.isEmpty()) {
             QProcess::startDetached(QStringLiteral("/usr/bin/rox-filer2-qt"), {d.mount});
+            return;
+        }
+        if (d.portable) {
+            PortableDevices::Device device;
+            if (pending.contains(d.path) ||
+                !PortableDevices::Monitor::instance()->find(d.portableKey, &device)) return;
+            pending.insert(d.path);
+            if (operation == QStringLiteral("unmount")) {
+                PortableDevices::unmount(this, device, [this, d](bool ok, const QString &error) {
+                    pending.remove(d.path);
+                    trace(QStringLiteral("portable unmount %1 success=%2")
+                          .arg(d.label, ok ? QStringLiteral("yes") : QStringLiteral("no")));
+                    if (!ok) QMessageBox::warning(nullptr, PortableDevices::sectionTitle(), error);
+                    refresh();
+                });
+                return;
+            }
+            PortableDevices::mount(this, device, [this, d, operation](const QString &mountPoint, const QString &error) {
+                pending.remove(d.path);
+                trace(QStringLiteral("portable mount %1 success=%2")
+                      .arg(d.label, mountPoint.isEmpty() ? QStringLiteral("no") : QStringLiteral("yes")));
+                if (mountPoint.isEmpty())
+                    QMessageBox::warning(nullptr, PortableDevices::sectionTitle(), error);
+                else if (operation == QStringLiteral("open"))
+                    QProcess::startDetached(QStringLiteral("/usr/bin/rox-filer2-qt"), {mountPoint});
+                refresh();
+            });
             return;
         }
         if (d.image && d.protectedImage) return;
@@ -386,7 +438,8 @@ private:
                 if (!showImages) continue; // Protected images are VISIBLE; only eject is restricted.
             } else if ((d.removable && !removable) || (!d.removable && !internal)) continue;
             if (!showSystem && (d.mount == QStringLiteral("/") || d.mount == QStringLiteral("/boot") || d.mount == QStringLiteral("/boot/efi"))) continue;
-            if (autoMount && !d.image && d.removable && d.mount.isEmpty() && !attempted.contains(d.path)) {
+            // MTP/PTP/iOS keep their own explicit lifecycle (GTK3: never automounted).
+            if (autoMount && !d.image && !d.portable && d.removable && d.mount.isEmpty() && !attempted.contains(d.path)) {
                 attempted.insert(d.path);
                 const QString udisks = QStandardPaths::findExecutable(QStringLiteral("udisksctl"));
                 if (!udisks.isEmpty()) {
@@ -469,7 +522,11 @@ private:
 
 int main(int argc, char **argv)
 {
+    RoxSessionTheme::prepareEnvironment();
     QApplication app(argc, argv);
+    RoxSessionTheme::ensureNativeStyle(app);
+    RoxSessionTheme::applyEssoraScrollStyle(app);
+    RoxSessionTheme::configureIcons();
     QCoreApplication::setOrganizationName(QStringLiteral("ROX-Filer2"));
     QCoreApplication::setOrganizationDomain(QStringLiteral("roxfiler2-qt"));
     QCoreApplication::setApplicationName(QStringLiteral("rox-filer2-qt"));
@@ -482,19 +539,6 @@ int main(int argc, char **argv)
     if (translator.load(QStringLiteral("rox-filer2-qt_") + locale.name(), translationDir) ||
         translator.load(QStringLiteral("rox-filer2-qt_") + lang, translationDir))
         app.installTranslator(&translator);
-    // Match the session's SonicDE theme, using Essora only as a fallback.
-    // Mirror the main Qt frontend; do not force the icon set on every user.
-    const QSettings kdeGlobals(
-        QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
-            + QStringLiteral("/kdeglobals"), QSettings::IniFormat);
-    const QString configuredTheme = kdeGlobals.value(QStringLiteral("Icons/Theme")).toString().trimmed();
-    const QRegularExpression safeName(QStringLiteral("^[A-Za-z0-9_.+-]{1,96}$"));
-    if (safeName.match(configuredTheme).hasMatch()) {
-        QIcon::setThemeName(configuredTheme);
-    } else if (QIcon::themeName().isEmpty() || QIcon::themeName() == QStringLiteral("hicolor")) {
-        QIcon::setThemeName(QStringLiteral("hicolor"));
-    }
-    QIcon::setFallbackThemeName(QStringLiteral("hicolor"));
     if (geteuid() == 0) { trace(QStringLiteral("refusing root desktop icon session")); return 1; }
     if (QGuiApplication::platformName() != QStringLiteral("xcb")) {
         trace(QStringLiteral("desktop icons require X11/XLibre; compositor integration needed for Wayland"));

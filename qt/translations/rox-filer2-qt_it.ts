@@ -775,6 +775,14 @@ Destinazione: %2</translation>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>File recenti in grassetto (minuti):</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>Disattivato</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>Riproduci l’anteprima video quando il puntatore resta su un file (richiede mpv)</translation>
         </message>
@@ -2595,6 +2603,53 @@ Totale: %3 (%4 byte)</translation>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>In esecuzione come utente «%1»</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>Dispositivi portatili</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>Dispositivo MTP</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>Fotocamera (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Supporto</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>Impossibile montare «%1».</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>Impossibile smontare «%1».</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>Il programma richiesto &apos;%1&apos; non è stato trovato.</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>Tempo scaduto per l&apos;operazione.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>Il dispositivo è occupato. Riprova al termine dell’operazione.</translation>
         </message>
     </context>
 </TS>

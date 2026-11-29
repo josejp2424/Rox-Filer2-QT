@@ -1,4 +1,4 @@
-# Rox-Filer2-QT 1.0.16 — build and runtime dependencies
+# Rox-Filer2-QT 1.0.18 — build and runtime dependencies
 
 `./dependencies.sh` knows the differences between Debian/Devuan/Essora
 (`apt-get`), Void (`xbps-install`) and Arch (`pacman`). Package managers vary:
@@ -50,23 +50,21 @@ package names native to the distro:
 - Samba / CIFS: `samba`, `smbclient` when packaged separately, `cifs-utils`.
 - ISO and filesystem tools: `fuse`/`fuse3`, `squashfs-tools`, `squashfuse`,
   `eject`, `exfatprogs`, `ntfs-3g`.
-- Android: `libmtp`, `jmtpfs`, `simple-mtpfs`, optional GVfs stack.
+- Android: `libmtp`, `jmtpfs`, `simple-mtpfs` (no GVfs).
 - Cameras: `gphoto2`, `gphotofs`.
-- iPhone: `ifuse`, `libimobiledevice`, `usbmuxd`.
+- iPhone: `ifuse`, `libimobiledevice` tools (`idevice_id`, `ideviceinfo`), `usbmuxd`.
 - Thumbnails / codecs: Qt image formats, `ffmpegthumbnailer`, Poppler tools.
 - Other desktop integrations: Avahi, optional Qt Wayland plugins.
-- GTK3 theme: `qt6-gtk-platformtheme` (Debian/Devuan/Essora). Normal windows
-  and the desktop follow the user's GTK3 palette, icon theme and font
-  (`ROX_QT_KEEP_PLATFORMTHEME=1` keeps the session's own Qt platform theme);
-  `roxfiler-qt-root` hands the *calling user's* GTK3 palette, icon theme and
-  font to the root window; without this plugin only the icon theme and font follow GTK3 and the
-  palette falls back to whatever Qt platform theme the session already uses.
+- Qt6 theming: optional native platform/style plugins (for example qt6ct, Breeze or
+  Kvantum), built for the same Qt6 runtime. The GTK3 platform plugin is an optional last-resort integration, not a required dependency.
+  Administrative windows receive validated Qt palette, style, icons and font;
+  when the exact style cannot be recreated safely, the resolved system style is retained. No explicit Fusion fallback is imposed.
 
-**Scope clarification:** full mobile-device integration (MTP/PTP/iOS) is not
-yet implemented in this standalone Qt frontend. Installing development
-headers or external commands does not by itself implement these features.
-GVfs is **not** a required build dependency and no broad Polkit bypass rules
-are added.
+**Portable devices (1.0.17):** MTP/PTP/iOS devices are discovered and
+mounted through the runtime helpers above, based on Rox-Filer2 GTK3
+(`drives.c`). The Qt binaries do not link libmtp, libgphoto2 or
+libimobiledevice, and GVfs is never used. A missing helper only means that kind
+of device is not offered. No broad Polkit bypass rules are added.
 
 ## Commands
 

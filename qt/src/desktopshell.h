@@ -11,6 +11,7 @@
 #include <QSettings>
 #include <QWheelEvent>
 #include <QWidget>
+#include <QString>
 #include <functional>
 
 class QDropEvent;
@@ -20,6 +21,8 @@ class QPaintEvent;
 class QResizeEvent;
 class QTimer;
 class QFileSystemWatcher;
+class QMouseEvent;
+class QEvent;
 
 class DesktopIconView final : public QListWidget {
 public:
@@ -40,6 +43,14 @@ protected:
     void dropEvent(QDropEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dragMoveEvent(QDragMoveEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+private:
+    QString overlayPressedKey;
+public:
+    std::function<void(QListWidgetItem *)> ejectClicked;
 };
 
 class DesktopShell final : public QWidget {
@@ -65,8 +76,12 @@ private:
         QString label;
         QString mount;
         QString imagePath;
+        QString portableKey;   // PortableDevices::Device::key()
+        QString detail;        // tooltip of a portable device
+        QStringList iconNames; // portable device icon chain
         bool removable = false;
         bool image = false;
+        bool portable = false;
     };
     struct Entry {
         QString key;

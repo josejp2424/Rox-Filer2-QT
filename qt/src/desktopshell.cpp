@@ -5,8 +5,11 @@
 #include "desktopshell.h"
 #include "drivemount.h"
 #include "imagemounter.h"
+#include "portabledevices.h"
 #include "roxopen.h"
 #include "fileops.h"
+#include "filemodel.h"
+#include "iconprovider.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -43,8 +46,10 @@
 #include <QLockFile>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QMimeData>
 #include <QPainter>
+#include <QPainterPath>
 #include <QProcess>
 #include <QPointer>
 #include <QPushButton>
@@ -81,10 +86,64 @@ QString configRoot() {
 }
 QString desktopFolder() { return QDir::home().filePath(QStringLiteral("Desktop")); }
 QIcon themed(const QString &name, QStyle::StandardPixmap fallback = QStyle::SP_FileIcon) {
-    if (QFileInfo(name).isAbsolute() && QFileInfo::exists(name)) return QIcon(name);
-    return QIcon::fromTheme(name, QApplication::style()->standardIcon(fallback));
+    const QIcon icon = RoxIconProvider::launcherIcon(name);
+    return icon.isNull() ? QApplication::style()->standardIcon(fallback) : icon;
 }
 QString fileUri(const QString &path) { return QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded); }
+constexpr int DesktopIconSizeRole = Qt::UserRole + 1;
+constexpr int DesktopShowEjectRole = Qt::UserRole + 2;
+
+QRect desktopIconRect(const QRect &row, int size)
+{
+    return QRect(row.center().x() - size / 2, row.y() + 8, size, size);
+}
+
+QRect desktopEjectRect(const QRect &row, int size)
+{
+    const QRect iconRect = desktopIconRect(row, size);
+    const int ejectSize = qBound(12, size / 2, 20);
+    const int x = qMin(row.right() - ejectSize - 4, iconRect.right() - ejectSize / 4);
+    const int y = qBound(row.y() + 6, iconRect.center().y() - ejectSize / 2 + 1, row.bottom() - ejectSize - 18);
+    return QRect(x, y, ejectSize, ejectSize);
+}
+
+void paintDesktopEject(QPainter *p, const QRect &rect)
+{
+    const QRectF body = QRectF(rect).adjusted(1.0, 1.0, -1.0, -1.0);
+    const qreal top = body.top();
+    const qreal bottom = body.bottom();
+    const qreal mid = body.center().x();
+    const qreal lineHeight = qMax<qreal>(2.2, body.height() * 0.14);
+    const qreal lineWidth = body.width() * 0.68;
+    const QRectF lineRect(mid - lineWidth / 2.0, bottom - lineHeight - 0.6, lineWidth, lineHeight);
+    const qreal triBottom = lineRect.top() - 1.2;
+    const qreal triTop = top + body.height() * 0.16;
+    const qreal triHalf = body.width() * 0.24;
+
+    auto paintShape = [&](const QPointF &delta, const QColor &color) {
+        p->setPen(Qt::NoPen);
+        p->setBrush(color);
+        QPainterPath triangle;
+        triangle.moveTo(mid + delta.x(), triTop + delta.y());
+        triangle.lineTo(mid - triHalf + delta.x(), triBottom + delta.y());
+        triangle.lineTo(mid + triHalf + delta.x(), triBottom + delta.y());
+        triangle.closeSubpath();
+        p->drawPath(triangle);
+        p->drawRoundedRect(lineRect.translated(delta), lineHeight / 2.0, lineHeight / 2.0);
+    };
+
+    paintShape(QPointF(0.0, 1.0), QColor(0, 0, 0, 110));
+    paintShape(QPointF(0.0, 0.0), Qt::white);
+}
+
+QListWidgetItem *desktopEjectItemAt(QListWidget *view, const QPoint &pos)
+{
+    if (!view) return nullptr;
+    QListWidgetItem *item = view->itemAt(pos);
+    if (!item || !item->data(DesktopShowEjectRole).toBool()) return nullptr;
+    const int size = qBound(24, item->data(DesktopIconSizeRole).toInt(), 96);
+    return desktopEjectRect(view->visualItemRect(item), size).contains(pos) ? item : nullptr;
+}
 
 class IconDelegate final : public QStyledItemDelegate {
 public:
@@ -100,12 +159,15 @@ public:
             p->setBrush(fill);
             p->drawRoundedRect(r.adjusted(3, 2, -3, -2), 9, 9);
         }
-        const int size = qBound(24, index.data(Qt::UserRole + 1).toInt(), 96);
-        const QRect iconRect(r.center().x() - size / 2, r.y() + 8, size, size);
+        const int size = qBound(24, index.data(DesktopIconSizeRole).toInt(), 96);
+        const QRect iconRect = desktopIconRect(r, size);
         qvariant_cast<QIcon>(index.data(Qt::DecorationRole)).paint(p, iconRect);
+        if (index.data(DesktopShowEjectRole).toBool()) paintDesktopEject(p, desktopEjectRect(r, size));
         const QRect label(r.left() + 4, iconRect.bottom() + 7, r.width() - 8, 40);
         const QString text = index.data(Qt::DisplayRole).toString();
-        const QFontMetrics metrics(option.font);
+        const QFont font = index.data(RoxRecentRole).toBool()
+            ? RoxItemDelegate::boldVariant(option.font) : option.font;
+        const QFontMetrics metrics(font);
         const QStringList parts = text.split(QLatin1Char(' '));
         QStringList lines;
         QString line;
@@ -121,7 +183,7 @@ public:
         for (QString &s : lines) s = metrics.elidedText(s, Qt::ElideRight, label.width());
         const QString caption = lines.join(QLatin1Char('\n'));
         const int alignment = Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap;
-        p->setFont(option.font);
+        p->setFont(font);
         p->setPen(QColor(0, 0, 0, 220));
         p->drawText(label.translated(1, 2), alignment, caption);
         p->setPen(Qt::white);
@@ -129,8 +191,8 @@ public:
         p->restore();
     }
     QSize sizeHint(const QStyleOptionViewItem &, const QModelIndex &index) const override {
-        return QSize(qMax(100, index.data(Qt::UserRole + 1).toInt() + 52),
-                     qMax(94, index.data(Qt::UserRole + 1).toInt() + 59));
+        return QSize(qMax(100, index.data(DesktopIconSizeRole).toInt() + 52),
+                     qMax(94, index.data(DesktopIconSizeRole).toInt() + 59));
     }
 };
 
@@ -159,6 +221,8 @@ DesktopIconView::DesktopIconView(QWidget *parent) : QListWidget(parent) {
     setFrameShape(QFrame::NoFrame);
     setAttribute(Qt::WA_TranslucentBackground);
     viewport()->setAttribute(Qt::WA_TranslucentBackground);
+    setMouseTracking(true);
+    viewport()->setMouseTracking(true);
     setAutoFillBackground(false);
     viewport()->setAutoFillBackground(false);
     setStyleSheet(QStringLiteral("QListView { background: transparent; border: none; }"));
@@ -180,6 +244,42 @@ void DesktopIconView::dropEvent(QDropEvent *event) {
         QListWidget::dropEvent(event);
         if (positionsChanged) QTimer::singleShot(0, this, positionsChanged);
     }
+}
+void DesktopIconView::mousePressEvent(QMouseEvent *event) {
+    if (QListWidgetItem *item = desktopEjectItemAt(this, event->pos())) {
+        overlayPressedKey = item->data(Qt::UserRole).toString();
+        event->accept();
+        return;
+    }
+    overlayPressedKey.clear();
+    QListWidget::mousePressEvent(event);
+}
+
+void DesktopIconView::mouseReleaseEvent(QMouseEvent *event) {
+    if (!overlayPressedKey.isEmpty()) {
+        QListWidgetItem *item = desktopEjectItemAt(this, event->pos());
+        const QString key = item ? item->data(Qt::UserRole).toString() : QString();
+        const bool matched = !key.isEmpty() && key == overlayPressedKey;
+        overlayPressedKey.clear();
+        if (matched) {
+            if (ejectClicked) ejectClicked(item);
+            event->accept();
+            return;
+        }
+    }
+    QListWidget::mouseReleaseEvent(event);
+}
+
+void DesktopIconView::mouseMoveEvent(QMouseEvent *event) {
+    if (desktopEjectItemAt(this, event->pos())) viewport()->setCursor(Qt::PointingHandCursor);
+    else viewport()->unsetCursor();
+    QListWidget::mouseMoveEvent(event);
+}
+
+void DesktopIconView::leaveEvent(QEvent *event) {
+    overlayPressedKey.clear();
+    viewport()->unsetCursor();
+    QListWidget::leaveEvent(event);
 }
 
 DesktopShell::DesktopShell(QWidget *parent) : QWidget(parent), settings() {
@@ -230,6 +330,11 @@ DesktopShell::DesktopShell(QWidget *parent) : QWidget(parent), settings() {
     });
     icons->positionsChanged = [this] { savePositions(); };
     icons->externalDrop = [this](const QList<QUrl> &urls, Qt::DropAction action) { receiveDrop(urls, action); };
+    icons->ejectClicked = [this](QListWidgetItem *item) {
+        if (!item) return;
+        const QString key = item->data(Qt::UserRole).toString();
+        if (entries.contains(key)) operateDrive(entries.value(key).drive, QStringLiteral("unmount"));
+    };
     auto shortcut = [this](const QKeySequence &key, std::function<void()> action) {
         auto *s = new QShortcut(key, icons);
         s->setContext(Qt::WidgetWithChildrenShortcut);
@@ -261,6 +366,9 @@ DesktopShell::DesktopShell(QWidget *parent) : QWidget(parent), settings() {
         refresh();
     });
     poll->start();
+    // Phones, cameras and iPhones: GTK3 shows them with the removable drives.
+    connect(PortableDevices::Monitor::instance(), &PortableDevices::Monitor::changed,
+            this, [this] { refresh(); });
     applyGeometry();
     refresh(true);
 }
@@ -600,6 +708,23 @@ QList<DesktopShell::Drive> DesktopShell::enumerateDrives() const {
     std::sort(result.begin(), result.end(), [](const Drive &a, const Drive &b) {
         return QString::localeAwareCompare(a.label, b.label) < 0;
     });
+    // Portable devices (MTP/PTP/iOS) follow the partitions; like GTK3 they
+    // count as removable drives.  The shared monitor's snapshot never blocks.
+    if (settings.value(QStringLiteral("desktop-shell/showRemovable"), true).toBool()) {
+        for (const PortableDevices::Device &p : PortableDevices::Monitor::instance()->devices()) {
+            Drive d;
+            d.path = p.key();
+            d.portableKey = p.key();
+            d.label = p.label.isEmpty() ? p.id : p.label;
+            d.mount = p.mountPoint;
+            d.removable = true;
+            d.portable = true;
+            d.iconNames = p.iconNames();
+            d.detail = d.label + QLatin1Char('\n') + p.transportName() +
+                       (p.isMounted() ? QLatin1Char('\n') + p.mountPoint : QString());
+            result.append(d);
+        }
+    }
     return result;
 }
 
@@ -674,6 +799,11 @@ void DesktopShell::enumerate(QList<Entry> *result) const {
             e.picture = themed(d.image ? QStringLiteral("media-optical") :
                  (d.removable ? QStringLiteral("drive-removable-media") : QStringLiteral("drive-harddisk")),
                  QStyle::SP_DriveHDIcon);
+            if (d.portable) {
+                for (const QString &name : d.iconNames) {
+                    if (QIcon::hasThemeIcon(name)) { e.picture = QIcon::fromTheme(name); break; }
+                }
+            }
             result->append(e);
         }
     }
@@ -703,14 +833,28 @@ void DesktopShell::refresh(bool force) {
     QList<Entry> items;
     enumerate(&items);
     QStringList markers;
+    QHash<QString, bool> recent;
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    const int minutes = RoxRecent::minutes(settings);
     markers.reserve(items.size());
     for (const Entry &e : items) {
         const QFileInfo info(e.path);
+        recent.insert(e.key, RoxRecent::fileIsRecent(e.path, nowMs, minutes));
         markers << e.key + QLatin1Char('|') + e.title + QLatin1Char('|') + e.drive.mount +
                    QLatin1Char('|') + QString::number(info.lastModified().toMSecsSinceEpoch());
     }
     const QString now = markers.join(QLatin1Char('\n'));
-    if (!force && fingerprint == now) return;
+    if (!force && fingerprint == now) {
+        // Expiry or metadata-only changes should not rebuild desktop icons or
+        // disturb their positions/selection.
+        for (int i = 0; i < icons->count(); ++i) {
+            auto *item = icons->item(i);
+            const bool bold = recent.value(item->data(Qt::UserRole).toString());
+            if (item->data(RoxRecentRole).toBool() != bold)
+                item->setData(RoxRecentRole, bold);
+        }
+        return;
+    }
     fingerprint = now;
     const QList<QListWidgetItem *> selected = icons->selectedItems();
     QSet<QString> previouslySelected;
@@ -807,19 +951,22 @@ void DesktopShell::refresh(bool force) {
                pos.y() >= top && pos.y() <= bottom && !overlaps(pos);
     };
     for (const Entry &e : items) {
+        const bool drive = e.special == QStringLiteral("drive");
         auto *item = new QListWidgetItem(e.picture, e.title, icons);
         item->setData(Qt::UserRole, e.key);
-        item->setData(Qt::UserRole + 1, iconSize);
-        item->setToolTip(e.path.isEmpty() ? (e.special == QStringLiteral("drive") ? e.drive.path : e.title) : e.path);
+        item->setData(RoxRecentRole, recent.value(e.key));
+        item->setData(DesktopIconSizeRole, iconSize);
+        item->setData(DesktopShowEjectRole, drive && !e.drive.mount.isEmpty());
+        item->setToolTip(e.path.isEmpty() ? (drive
+            ? (e.drive.detail.isEmpty() ? e.drive.path : e.drive.detail) : e.title) : e.path);
         item->setSizeHint(tile);
         item->setFlags(item->flags() | Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);
         if (previouslySelected.contains(e.key)) item->setSelected(true);
         entries.insert(e.key, e);
-        const bool drive = e.special == QStringLiteral("drive");
         QPoint position(-1, -1);
         if (drive && groupLayout && groupPositions.contains(e.key)) {
             item->setSizeHint(QSize(cellX, cellY));
-            item->setData(Qt::UserRole + 1, driveIcon);
+            item->setData(DesktopIconSizeRole, driveIcon);
             pending.append({item, groupPositions.value(e.key)});
             continue;  // the whole group is already reserved in `occupied`
         }
@@ -957,6 +1104,26 @@ void DesktopShell::operateDrive(const Drive &d, const QString &action) {
     const QString id = d.image ? d.imagePath : d.path;
     if (activeDeviceOperations.contains(id)) return;
     if (action == QStringLiteral("open") && !d.mount.isEmpty()) { openFolder(d.mount); return; }
+    if (d.portable) {
+        PortableDevices::Device device;
+        if (!PortableDevices::Monitor::instance()->find(d.portableKey, &device)) return;
+        activeDeviceOperations << id;
+        if (action == QStringLiteral("unmount")) {
+            PortableDevices::unmount(this, device, [this, id](bool ok, const QString &error) {
+                activeDeviceOperations.removeAll(id);
+                if (!ok) QMessageBox::warning(this, PortableDevices::sectionTitle(), error);
+                refresh(true);
+            });
+            return;
+        }
+        PortableDevices::mount(this, device, [this, id, action](const QString &mountPoint, const QString &error) {
+            activeDeviceOperations.removeAll(id);
+            if (mountPoint.isEmpty()) QMessageBox::warning(this, PortableDevices::sectionTitle(), error);
+            else if (action == QStringLiteral("open")) openFolder(mountPoint);
+            refresh(true);
+        });
+        return;
+    }
     if (d.image) {
         if (action != QStringLiteral("unmount")) return;
         activeDeviceOperations << id;

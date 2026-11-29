@@ -33,6 +33,7 @@ public:
     QIcon icon(const QFileInfo &info) const override;
     QString type(const QFileInfo &info) const override;
 
+    static QIcon launcherIcon(const QString &name);
     static QMimeType mimeTypeFor(const QFileInfo &info);
     static QIcon iconForMime(const QMimeType &mime);
 

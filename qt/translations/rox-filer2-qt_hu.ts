@@ -775,6 +775,14 @@ Cél: %2</translation>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>Legutóbbi fájlok félkövérrel (perc):</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>Kikapcsolva</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>Videó előnézete, amikor a mutató a fájlon marad (mpv szükséges)</translation>
         </message>
@@ -2595,6 +2603,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>Felhasználó: &quot;%1&quot;</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>Hordozható eszközök</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>MTP-eszköz</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>Fényképezőgép (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Adathordozó</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>A(z) „%1” nem csatolható.</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>„%1” leválasztása nem sikerült.</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>A szükséges &apos;%1&apos; program nem található.</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>A művelet túllépte az időkorlátot.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>Az eszköz foglalt. Próbálja újra a művelet befejezése után.</translation>
         </message>
     </context>
 </TS>

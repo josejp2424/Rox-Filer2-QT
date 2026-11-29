@@ -775,6 +775,14 @@ Ziel: %2</translation>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>Aktuelle Dateien fett anzeigen (Minuten):</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>Deaktiviert</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>Video wiedergeben, wenn der Zeiger auf einer Datei ruht (benötigt mpv)</translation>
         </message>
@@ -2595,6 +2603,53 @@ Gesamt: %3 (%4 Bytes)</translation>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>Gestartet als Benutzer &apos;%1&apos;</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>Tragbare Geräte</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>MTP-Gerät</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>Kamera (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Medium</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>„%1“ konnte nicht eingehängt werden.</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>„%1“ konnte nicht ausgehängt werden.</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>Das erforderliche Programm &apos;%1&apos; wurde nicht gefunden.</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>Zeitüberschreitung bei der Operation.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>Das Gerät ist belegt. Versuchen Sie es erneut, wenn der Vorgang abgeschlossen ist.</translation>
         </message>
     </context>
 </TS>

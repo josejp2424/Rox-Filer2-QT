@@ -77,6 +77,7 @@ static const struct {
     { "ROX_QT_THEME_PALETTE",     ENV_PALETTE },
     { "ROX_QT_THEME_ICON",        ENV_WORD },
     { "ROX_QT_THEME_FONT",        ENV_FONT },
+    { "ROX_QT_THEME_STYLE",       ENV_WORD },
     { "LANG",                         ENV_WORD },
     { "LANGUAGE",                     ENV_WORD },
     { "LC_MESSAGES",                  ENV_WORD },
@@ -139,11 +140,11 @@ static bool word_is_safe(const char *value, size_t max)
     return true;
 }
 
-/* Exactly 60 ARGB hex colours, no paths, markup or executable content. */
+/* 60 ARGB hex colours, optionally 3 Qt 6.6+ Accent colours. */
 static bool palette_is_safe(const char *value)
 {
     size_t i, len = strlen(value);
-    if (len != 60 * 8 + 59) return false;
+    if (len != 60 * 9 - 1 && len != 63 * 9 - 1) return false;
     for (i = 0; i < len; ++i) {
         if ((i + 1) % 9 == 0) {
             if (value[i] != ',') return false;

@@ -9,6 +9,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QListView>
+#include <QTreeView>
+#include <QStyleOptionViewItem>
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <QSettings>
@@ -146,6 +148,57 @@ int main(int argc, char **argv)
         return 2;
     CHECK(waitFor([&] { return indexOf(view, "ddd.txt").isValid() && indexOf(view, "aaa-folder").isValid(); }));
     pump(300); // let the icon layout settle
+
+    // Recent items include files written outside ROX, even with an old mtime
+    // (cp -a / downloads preserving timestamps), and use the real bold font.
+    {
+        const QString external = root + QStringLiteral("/external-download.txt");
+        write(external, "download", 0644);
+        QFile file(external);
+        CHECK(file.open(QIODevice::ReadWrite));
+        CHECK(file.setFileTime(QDateTime::currentDateTime().addDays(-30), QFileDevice::FileModificationTime));
+        file.close();
+        CHECK(waitFor([&] { return indexOf(view, "external-download.txt").isValid(); }));
+        const QModelIndex idx = indexOf(view, "external-download.txt");
+        CHECK(idx.data(RoxRecentRole).toBool());
+        CHECK(!idx.data(Qt::BackgroundRole).isValid());
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        CHECK(RoxRecent::fileIsRecent(external, now, 5));
+        CHECK(!RoxRecent::fileIsRecent(external, now + 360000, 5));
+        CHECK(!RoxRecent::fileIsRecent(external, now, 0));
+        CHECK(!RoxRecent::timestampIsRecent(now + 60000, now, 5));
+        CHECK(!RoxRecent::timestampIsRecent(now - 300000, now, 5));
+        class TestDelegate : public RoxItemDelegate {
+        public: using RoxItemDelegate::initStyleOption;
+        } delegate;
+        QStyleOptionViewItem option;
+        option.font = view->font();
+        option.font.setStyleName(QStringLiteral("Regular"));
+        delegate.initStyleOption(&option, idx);
+        CHECK(option.font.bold());
+        CHECK(option.font.styleName().isEmpty());
+        auto *details = pane.findChild<QTreeView *>(QStringLiteral("sonic-details"));
+        CHECK(details != nullptr);
+        if (details) {
+            const QModelIndex detailName = details->model()->index(idx.row(), 0, details->rootIndex());
+            CHECK(detailName == idx && detailName.data(RoxRecentRole).toBool());
+            CHECK(!detailName.siblingAtColumn(1).data(RoxRecentRole).toBool());
+        }
+        { QSettings settings; settings.setValue(QLatin1String(RoxRecent::settingsKey), 0); settings.sync(); }
+        pane.refreshRecent();
+        CHECK(!idx.data(RoxRecentRole).toBool());
+        { QSettings settings; settings.remove(QLatin1String(RoxRecent::settingsKey)); settings.sync(); }
+        pane.refreshRecent();
+        CHECK(idx.data(RoxRecentRole).toBool());
+        // Reopening a directory/new model still recognizes recent timestamps.
+        RoxFileModel reopened;
+        const QModelIndex reopenedRoot = reopened.setRootPath(root);
+        CHECK(waitFor([&] { return reopened.rowCount(reopenedRoot) > 0 && reopened.index(external).isValid(); }));
+        CHECK(reopened.index(external).data(RoxRecentRole).toBool());
+        CHECK(QFile::remove(external));
+        CHECK(waitFor([&] { return !indexOf(view, "external-download.txt").isValid(); }));
+        pump(200);
+    }
 
     // (QtTest's QSignalSpy is not available in every Qt build: count by hand.)
     QStringList newTab;

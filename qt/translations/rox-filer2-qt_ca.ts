@@ -775,6 +775,14 @@ Destinació: %2</translation>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>Fitxers recents en negreta (minuts):</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>Desactivat</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>Previsualitza el vídeo quan el punter es manté sobre un fitxer (cal mpv)</translation>
         </message>
@@ -2595,6 +2603,53 @@ Total: %3 (%4 bytes)</translation>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>S&apos;executa com a usuari &apos;%1&apos;</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>Dispositius portàtils</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>Dispositiu MTP</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>Càmera (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Suport</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>No s&apos;ha pogut muntar «%1».</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>No s&apos;ha pogut desmuntar «%1».</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>No s&apos;ha trobat el programa necessari &apos;%1&apos;.</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>L&apos;operació ha esgotat el temps d&apos;espera.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>El dispositiu està ocupat. Torneu-ho a provar quan acabi l’operació.</translation>
         </message>
     </context>
 </TS>

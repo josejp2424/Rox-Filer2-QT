@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(RoxFiler2QT VERSION 1.0.16 LANGUAGES C CXX)
+project(RoxFiler2QT VERSION 1.0.18 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,19 +52,20 @@ endforeach()
 
 add_executable(rox-filer2-qt
     src/main.cpp
-    src/themebridge.h src/rootpalette.h
+    src/themebridge.h src/rootpalette.h src/sessiontheme.h src/essorascrollstyle.h
     src/mainwindow.cpp src/mainwindow.h
     src/desktopshell.cpp src/desktopshell.h
     src/drivemount.cpp src/drivemount.h
     src/imagevolumes.cpp src/imagevolumes.h
     src/imagemounter.cpp src/imagemounter.h
+    src/portabledevices.cpp src/portabledevices.h src/deviceoperationguard.h
     src/browserpage.cpp src/browserpage.h
     src/filepane.cpp src/filepane.h
     src/pathbar.cpp src/pathbar.h
     src/mimeapps.cpp src/mimeapps.h
     src/iconprovider.cpp src/iconprovider.h
     src/thumbnailer.cpp src/thumbnailer.h
-    src/filemodel.cpp src/filemodel.h
+    src/filemodel.cpp src/filemodel.h src/recentfiles.h
     src/hoverpreview.cpp src/hoverpreview.h
     src/filedrop.cpp src/filedrop.h
     src/fileops.cpp src/fileops.h
@@ -91,7 +92,7 @@ else()
 endif()
 target_compile_options(rox-filer2-qt PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(rox-filer2-qt PRIVATE
-    ROX_QT_VERSION="1.0.16"
+    ROX_QT_VERSION="${PROJECT_VERSION}"
     ROX_QT_TRANSLATION_DIR="/usr/share/rox-filer2-qt/translations")
 target_link_libraries(rox-filer2-qt PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::Network)
 add_dependencies(rox-filer2-qt rox-qt-translations)
@@ -100,10 +101,11 @@ if(TARGET Qt6::Svg)
     target_compile_definitions(rox-filer2-qt PRIVATE ROX_QT_HAVE_QTSVG=1)
 endif()
 
-add_executable(rox-qt-drives src/qt_drives.cpp src/drivemount.cpp src/drivemount.h
+add_executable(rox-qt-drives src/qt_drives.cpp src/sessiontheme.h src/essorascrollstyle.h src/drivemount.cpp src/drivemount.h
     src/imagevolumes.cpp src/imagevolumes.h
-    src/imagemounter.cpp src/imagemounter.h)
-target_compile_definitions(rox-qt-drives PRIVATE ROX_QT_VERSION="1.0.16")
+    src/imagemounter.cpp src/imagemounter.h
+    src/portabledevices.cpp src/portabledevices.h src/deviceoperationguard.h)
+target_compile_definitions(rox-qt-drives PRIVATE ROX_QT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(rox-qt-drives PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus)
 target_compile_options(rox-qt-drives PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -265,6 +267,7 @@ if(ROX_QT_BUILD_TESTS)
         src/drivemount.cpp src/drivemount.h
         src/imagevolumes.cpp src/imagevolumes.h
         src/imagemounter.cpp src/imagemounter.h
+        src/portabledevices.cpp src/portabledevices.h src/deviceoperationguard.h
         src/browserpage.cpp src/browserpage.h
         src/pathbar.cpp src/pathbar.h
         src/filepane.cpp src/filepane.h
@@ -305,6 +308,28 @@ if(ROX_QT_BUILD_TESTS)
     target_link_libraries(rox-qt-cli-test PRIVATE Qt6::Core Qt6::Network)
     add_test(NAME gtk3_command_line COMMAND rox-qt-cli-test)
     set_tests_properties(gtk3_command_line PROPERTIES TIMEOUT 60)
+
+    add_executable(rox-qt-launchericons-test tests/test_launchericons.cpp src/iconprovider.cpp)
+    target_include_directories(rox-qt-launchericons-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(rox-qt-launchericons-test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+    add_test(NAME desktop_entry_icons COMMAND rox-qt-launchericons-test)
+    set_tests_properties(desktop_entry_icons PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+
+    # Qt-first styling and administrative palette / IPC regression.
+    add_executable(rox-qt-theme-test tests/test_theme.cpp src/roxipc.cpp src/roxipc.h)
+    target_include_directories(rox-qt-theme-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(rox-qt-theme-test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network)
+    add_test(NAME native_qt_theme COMMAND rox-qt-theme-test)
+    set_tests_properties(native_qt_theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+
+    # 1.0.17: portable devices (MTP/PTP/iOS) as in GTK3 drives.c, without GVfs.
+    add_executable(rox-qt-portable-test
+        tests/test_portable.cpp
+        src/portabledevices.cpp src/portabledevices.h src/deviceoperationguard.h)
+    target_include_directories(rox-qt-portable-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(rox-qt-portable-test PRIVATE Qt6::Core)
+    add_test(NAME portable_devices COMMAND rox-qt-portable-test)
+    set_tests_properties(portable_devices PROPERTIES TIMEOUT 60)
 
     # 1.0.16: hover preview (audio as GTK3, optional video box).
     add_executable(rox-qt-hover-test

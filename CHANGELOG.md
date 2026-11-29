@@ -1,5 +1,76 @@
 # Changelog
 
+## Rox-Filer2-QT 1.0.18 — Theme and desktop entry icons
+
+- Display the `Icon=` entry of `.desktop` files in file views and use the same resolver for desktop launchers.
+- Extend Qt icon lookup to XDG, hicolor, pixmaps and Flatpak paths.
+- Capture the Luvarek palette before deferred style initialization in root launcher snapshots.
+- Preserve the native Luvarek style without forcing Fusion.
+- Show desktop unmount/eject arrows on mounted drive icons, reusing the existing ROX-Filer2-QT unmount logic directly from the desktop.
+- Draw the desktop unmount indicator as a clean transparent overlay instead of a theme-dependent dark button background, and make only the overlay itself clickable for unmounting.
+
+## Rox-Filer2-QT 1.0.17 — 2026-11-29
+
+This release focuses on native Qt6 appearance, consistent administrative windows, portable-device support and safer device operations.
+
+### Native Qt6 appearance
+
+- Prioritize LUVAREK in its own session and the active native Qt6 style, palette, font and icon theme in other Qt desktops. Use optional GTK3 platform integration only as a last resort in sessions without native Qt integration.
+- Use configured qt6ct in lightweight sessions when available, without requiring KDE Frameworks.
+- Add slim, rounded, palette-aware scrollbars for generic Qt6 styles and LUVAREK, including `luvarek-external`. Preserve native Breeze and Kvantum styles.
+- Fix mouse dragging and track clicks on vertical and horizontal rounded scrollbars, while keeping wheel and keyboard scrolling.
+- Apply a consistent Qt theme policy to the file manager, desktop and SonicDE drive helper.
+
+### Recent files and folders
+
+- Restore the classic ROX-style bold filenames for recent files and folders, including downloads and copies made outside ROX.
+- Detect recent modification and metadata-change timestamps (mtime/ctime), including copies preserving the original modification date and newly created symbolic links. Do not use access times.
+- Keep the indication for five minutes by default, configurable from Options → Appearance (0 disables it). Recognize recent files when reopening a folder or restarting the filer.
+- Use the active Qt font without a forced background color in both icon and detailed views, split panes, and on the native Qt desktop. Refresh visible file views periodically and update desktop labels without rebuilding icons solely when the indication expires.
+- Add regression checks for external file creation, preserved timestamps, expiration, disabled highlighting and bold font selection; translate the new preference into all supported languages.
+
+### Administrative windows
+
+- Pass the live Qt palette, style, font, icon theme and accent color from the user's session when opening folders as root.
+- Remove administrative stylesheets that override native Qt widgets. Preserve available system styles, including LUVAREK's external style, where safe.
+- Separate administrative processes by the authenticated caller and theme snapshot, including the platform theme and style override, to prevent windows with different appearances from sharing an instance.
+- Remove the explicit Fusion fallback, including the internal LUVAREK scrollbar base. Preserve the resolved system style and validated user palette if the exact style is unavailable to root; do not load user-owned plugins or private theme configuration as root.
+- Capture the current window palette for context-menu elevation and avoid forwarding stale style overrides for LUVAREK. Qt may still select its own default style if no integration is available.
+
+### Portable devices
+
+- Add Android/MTP support (`simple-mtpfs` or `jmtpfs`), PTP cameras (`gphoto2` and `gphotofs`), and iPhone/iPad (`idevice_id`, `ideviceinfo` and `ifuse`).
+- Integrate the Portable Devices group into the file manager, native Qt desktop and SonicDE drive helper. Devices are mounted on demand, never automatically.
+- Discover explicitly addressed MTP devices using `jmtpfs` bus/device IDs and enumerate iOS devices individually. Retain legacy helper fallbacks when explicit addressing is unavailable.
+- Use Linux USB hotplug notifications with a shared background scanner and periodic polling fallback. Refresh mounted entries from the current mount table.
+- Keep the original mount directory layout and human-readable device labels during a mount. No GVfs or mobile development libraries are required.
+
+### Stability and safety
+
+- Serialize mount and eject operations using path leases, with advisory locks between cooperating ROX processes of the same effective user.
+- Protect copy/move operations against simultaneous eject requests from cooperating ROX processes while a transfer is running.
+- Verify actual mount-table state before reporting a successful unmount. Keep ordinary (non-forced) unmount behavior.
+- Only remove empty mount directories created and tracked by the current process; never infer ownership from their names or filesystem type. Reject pre-existing mount targets rather than reusing them blindly.
+- Leave both panes of split tabs and other file-manager windows in the same process before ejecting a portable device. Respect removable-device and mounted-only sidebar preferences.
+- Keep device operations alive if their initiating window closes. Restrict administrative helper lookup to system directories.
+
+### Build, languages and testing
+
+- Preserve Qt 6.4+ / C++20 compatibility, Debian/Devuan/Essora/Arch/Void build scripts, and optional Essora Qt6 SDK support.
+- Retain English and all 11 translation catalogs, including the new busy-device message.
+- Extend regression coverage for Qt theme inheritance, scrollbar mouse events, addressed MTP discovery, concurrent operations and protection of pre-existing mount directories.
+
+### Known limitations
+
+- Native desktop support remains X11/XLibre only.
+- Multiple MTP devices require explicit addressing from the available helper; legacy index-based helpers and PTP retain their existing limitations. Physical-device testing is still needed.
+- Transfer locks coordinate cooperating ROX processes running as the same effective user; other applications or users rely on the filesystem's normal unmount protection. An unmounted directory from an older process is not automatically deleted.
+- The source was statically validated; a full Qt6 build, graphical checks and tests with physical devices are still required.
+
+Thanks to Sofiya for testing the Qt appearance and pointing out the visual regression.
+
+**License:** GPL-3.0
+
 ## Rox-Filer2-QT 1.0.16 — 2026-11-25
 
 Consolidated release covering changes from 1.0.7 through 1.0.16.
@@ -61,6 +132,6 @@ Consolidated release covering changes from 1.0.7 through 1.0.16.
 
 - The native desktop requires X11/XLibre and Xlib development headers. No Wayland desktop layer or legacy PuppyPin XML support is provided.
 - The Qt edition keeps only the Modern interface. Legacy ROX panels, GTK3 `--diagnose-*` options, some SOAP methods and full session-tab restoration are not implemented. `--pair` uses split view rather than paired windows.
-- Android MTP, camera PTP and Apple iOS workflows are not yet fully integrated in the Qt UI. Optional dependencies alone do not enable them.
+- Android MTP, camera PTP and Apple iOS workflows were not integrated in the Qt UI in this release.
 - Thumbnail, SVG and media support depend on available Qt image plugins and runtime helpers; some strings and console messages remain in English.
 - Compilation and graphical integration testing on the target distributions are recommended before deploying for critical file operations.

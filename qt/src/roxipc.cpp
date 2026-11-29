@@ -1,6 +1,7 @@
 #include "roxipc.h"
 
 #include <QDir>
+#include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QLocalServer>
@@ -75,7 +76,22 @@ static QString serverPath(const QString &kind)
     return dir + QStringLiteral("/rox-filer2-qt-%1%2-%3.sock").arg(kind).arg(geteuid()).arg(displayTag());
 }
 
-QString filerServerName() { return serverPath(QString()); }
+QString filerServerName()
+{
+    // Never deliver a themed administrative launch to a root process with a
+    // different palette/style (or to an ordinary root session). The theme
+    // snapshot is already available before QApplication and IPC startup.
+    if (geteuid() == 0 && !qEnvironmentVariableIsEmpty("ROX_QT_THEME_PALETTE")) {
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        for (const char *key : {"ROX_QT_THEME_PALETTE", "ROX_QT_THEME_STYLE", "ROX_QT_THEME_ICON", "ROX_QT_THEME_FONT",
+                                "QT_QPA_PLATFORMTHEME", "QT_STYLE_OVERRIDE", "PKEXEC_UID"}) {
+            hash.addData(qgetenv(key));
+            hash.addData(QByteArray(1, '\0'));
+        }
+        return serverPath(QStringLiteral("theme-%1-").arg(QString::fromLatin1(hash.result().toHex().left(16))));
+    }
+    return serverPath(QString());
+}
 QString desktopServerName() { return serverPath(QStringLiteral("desktop-")); }
 
 QByteArray frame(const QByteArray &payload)

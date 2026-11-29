@@ -773,6 +773,14 @@ Destination: %2</source>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>最近のファイルを太字で表示（分）:</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>無効</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>ポインターをファイル上に置いたとき動画をプレビュー (mpv が必要)</translation>
         </message>
@@ -2593,6 +2601,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>ユーザ &apos;%1&apos; で実行</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>ポータブルデバイス</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>MTP デバイス</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>カメラ (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>メディア</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>「%1」をマウントできませんでした。</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>「%1」をアンマウントできませんでした。</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>必要なプログラム &apos;%1&apos; が見つかりません。</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>操作がタイムアウトしました。</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>デバイスは使用中です。処理が完了してから再試行してください。</translation>
         </message>
     </context>
 </TS>

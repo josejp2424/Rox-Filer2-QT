@@ -4,7 +4,7 @@
 set -euo pipefail
 usage() {
 cat <<'TXT'
-Rox-Filer2-QT 1.0.16 dependencies
+Rox-Filer2-QT 1.0.18 dependencies
   ./dependencies.sh --check            inspect tools, Qt6 and device stacks
   ./dependencies.sh --install-build    Qt6 toolchain + ALL available -dev libraries
   ./dependencies.sh --install-runtime  mount/network/mobile runtime tools
@@ -13,7 +13,7 @@ Rox-Filer2-QT 1.0.16 dependencies
 
 Installation modes require root. On Void use XBPS; on Debian/Devuan use APT;
 on Arch use pacman. No sudo, Git or modification of Polkit rules.
-Not every optional runtime is implemented in the Qt frontend yet (MTP/PTP/iOS).
+Phones/cameras/iPhone use the FUSE runtime helpers (MTP/PTP/iOS); GVfs is never installed.
 TXT
 }
 exists() { command -v "$1" >/dev/null 2>&1; }
@@ -32,7 +32,7 @@ check() {
   echo '=== Drives, SMB, cameras, Android and iOS ==='
   for x in udisksctl lsblk mount umount pkexec dbus-send smbclient mount.cifs net \
       fusermount fusermount3 jmtpfs simple-mtpfs mtp-detect gphoto2 gphotofs \
-      idevice_id ifuse usbmuxd ffmpegthumbnailer pdftoppm; do check_cmd "$x"; done
+      idevice_id ideviceinfo ifuse usbmuxd ffmpegthumbnailer pdftoppm; do check_cmd "$x"; done
   echo '=== Qt SDK paths ==='
   for x in /opt/essora/qt6/lib/cmake/Qt6/Qt6Config.cmake \
       /opt/essora/qt6/lib64/cmake/Qt6/Qt6Config.cmake \
@@ -70,7 +70,7 @@ case "$distro" in
     runtime_core=(udisks2 dbus polkitd pkexec util-linux shared-mime-info xdg-utils desktop-file-utils)
     runtime_extra=(cifs-utils smbclient samba-common-bin samba fuse fuse3 libmtp-runtime
                    jmtpfs simple-mtpfs gphoto2 gphotofs ifuse libimobiledevice-utils
-                   usbmuxd gvfs-backends gvfs-fuse qt6-image-formats-plugins
+                   usbmuxd qt6-image-formats-plugins
                    ffmpegthumbnailer poppler-utils avahi-daemon eject exfatprogs
                    ntfs-3g squashfs-tools squashfuse)
     ;;
@@ -84,7 +84,7 @@ case "$distro" in
            file-devel dbus-devel)
     runtime_core=(udisks2 dbus polkit util-linux shared-mime-info xdg-utils desktop-file-utils)
     runtime_extra=(samba cifs-utils fuse fuse3 libmtp jmtpfs simple-mtpfs
-                   gphoto2 gphotofs ifuse libimobiledevice usbmuxd gvfs
+                   gphoto2 gphotofs ifuse libimobiledevice usbmuxd
                    qt6-imageformats qt6-wayland ffmpegthumbnailer poppler-utils
                    avahi eject exfatprogs ntfs-3g squashfs-tools squashfuse)
     ;;
@@ -94,8 +94,8 @@ case "$distro" in
            libusb libplist libusbmuxd glib2 libarchive file dbus)
     runtime_core=(udisks2 dbus polkit util-linux shared-mime-info xdg-utils desktop-file-utils)
     runtime_extra=(samba cifs-utils fuse2 fuse3 libmtp jmtpfs simple-mtpfs
-                   gphoto2 gphotofs ifuse libimobiledevice usbmuxd gvfs
-                   gvfs-mtp gvfs-gphoto2 qt6-imageformats qt6-wayland
+                   gphoto2 gphotofs ifuse libimobiledevice usbmuxd
+                   qt6-imageformats qt6-wayland
                    ffmpegthumbnailer poppler avahi eject exfatprogs ntfs-3g squashfs-tools)
     ;;
 esac

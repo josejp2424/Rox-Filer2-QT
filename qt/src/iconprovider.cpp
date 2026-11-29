@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QMutexLocker>
 #include <QStandardPaths>
+#include <QTextStream>
 
 namespace {
 
@@ -139,6 +140,22 @@ QIcon RoxIconProvider::iconForMime(const QMimeType &mime)
     return result;
 }
 
+QIcon RoxIconProvider::launcherIcon(const QString &name)
+{
+    if (name.isEmpty()) return {};
+    const QFileInfo file(name);
+    if (file.isAbsolute()) return file.isFile() ? QIcon(name) : QIcon();
+    if (name.contains(QLatin1Char('/'))) return {};
+    QIcon result = QIcon::fromTheme(name);
+    if (!result.isNull()) return result;
+    // Some older desktop entries include the filename extension.
+    const QString suffix = file.suffix().toLower();
+    if (QStringList{QStringLiteral("png"), QStringLiteral("svg"), QStringLiteral("svgz"),
+                    QStringLiteral("xpm"), QStringLiteral("ico")}.contains(suffix))
+        return QIcon::fromTheme(file.completeBaseName());
+    return {};
+}
+
 QIcon RoxIconProvider::icon(const QFileInfo &info) const
 {
     if (info.isDir()) {
@@ -161,6 +178,25 @@ QIcon RoxIconProvider::icon(const QFileInfo &info) const
         return plain.isNull() ? QFileIconProvider::icon(info) : plain;
     }
 
+    if (info.isFile() && info.suffix().compare(QStringLiteral("desktop"), Qt::CaseInsensitive) == 0
+        && info.size() <= 1024 * 1024) {
+        QFile file(info.absoluteFilePath());
+        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QTextStream stream(&file);
+            bool entry = false;
+            while (!stream.atEnd()) {
+                const QString line = stream.readLine().trimmed();
+                if (line.startsWith(QLatin1Char('['))) {
+                    if (entry) break;
+                    entry = line == QStringLiteral("[Desktop Entry]");
+                } else if (entry && line.startsWith(QStringLiteral("Icon="))) {
+                    const QIcon icon = launcherIcon(line.mid(5).trimmed());
+                    if (!icon.isNull()) return icon;
+                    break;
+                }
+            }
+        }
+    }
     const QIcon byMime = iconForMime(mimeTypeFor(info));
     return byMime.isNull() ? QFileIconProvider::icon(info) : byMime;
 }

@@ -5,12 +5,14 @@
 #include "filedrop.h"
 #include "themebridge.h"
 #include "rootpalette.h"
+#include "sessiontheme.h"
 #include "roxcli.h"
 #include "roxcontroller.h"
 #include "roxipc.h"
 #include "roxlog.h"
 
 #include <QApplication>
+#include <QWidget>
 #include <QDir>
 #include <QFileInfo>
 #include <QFont>
@@ -36,81 +38,6 @@
 #include <unistd.h>
 
 namespace {
-// ---- GTK3 theme of the *calling user* (used only by --theme-snapshot) -------
-// roxfiler-qt-root runs the snapshot as the unprivileged caller. Reading the
-// caller's GTK3 settings there lets the root window follow the user's GTK3
-// theme instead of root's. Only validated names and literal colours are
-// forwarded; nothing from the caller's home is loaded by the privileged process.
-struct Gtk3Settings {
-    QString icon;
-    QString font;
-};
-
-bool gtk3PlatformThemeInstalled()
-{
-    QStringList roots{QLibraryInfo::path(QLibraryInfo::PluginsPath)};
-    roots += QString::fromLocal8Bit(qgetenv("QT_PLUGIN_PATH")).split(QLatin1Char(':'), Qt::SkipEmptyParts);
-    for (const QString &root : std::as_const(roots)) {
-        if (QFileInfo::exists(root + QStringLiteral("/platformthemes/libqgtk3.so"))) return true;
-    }
-    return false;
-}
-
-Gtk3Settings readGtk3Settings()
-{
-    Gtk3Settings result;
-    // User configuration first, then XDG_CONFIG_DIRS, as GTK itself does.
-    for (const QString &dir : QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation)) {
-        const QSettings ini(dir + QStringLiteral("/gtk-3.0/settings.ini"), QSettings::IniFormat);
-        if (result.icon.isEmpty())
-            result.icon = ini.value(QStringLiteral("Settings/gtk-icon-theme-name")).toString().trimmed();
-        if (result.font.isEmpty())
-            result.font = ini.value(QStringLiteral("Settings/gtk-font-name")).toString().trimmed();
-    }
-    return result;
-}
-
-// An icon theme can only be used by the privileged process when it is
-// installed system-wide; one that lives only in the caller's home is skipped.
-bool iconThemeInstalledSystemWide(const QString &name)
-{
-    if (!QRegularExpression(QStringLiteral("^[A-Za-z0-9_.+-]{1,96}$")).match(name).hasMatch()) return false;
-    QStringList dirs{QStringLiteral("/usr/share/icons"), QStringLiteral("/usr/local/share/icons"),
-                     QStringLiteral("/opt/essora/sonicde/share/icons")};
-    for (const QString &data : QString::fromLocal8Bit(qgetenv("XDG_DATA_DIRS")).split(QLatin1Char(':'), Qt::SkipEmptyParts))
-        dirs << data + QStringLiteral("/icons");
-    for (const QString &dir : std::as_const(dirs)) {
-        if (QFileInfo::exists(dir + QLatin1Char('/') + name + QStringLiteral("/index.theme"))) return true;
-    }
-    return false;
-}
-
-// "DejaVu Sans Bold 10" (Pango) -> QFont. Returns false for anything odd.
-bool fontFromPango(const QString &description, QFont *font)
-{
-    QStringList words = description.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    if (words.size() < 2) return false;
-    bool ok = false;
-    const double size = words.takeLast().toDouble(&ok);
-    if (!ok || size < 4.0 || size > 72.0) return false;
-    static const QStringList styles{QStringLiteral("bold"), QStringLiteral("italic"), QStringLiteral("oblique"),
-                                    QStringLiteral("light"), QStringLiteral("regular"), QStringLiteral("normal")};
-    bool bold = false;
-    bool italic = false;
-    while (!words.isEmpty() && styles.contains(words.last().toLower())) {
-        const QString style = words.takeLast().toLower();
-        bold = bold || style == QStringLiteral("bold");
-        italic = italic || style == QStringLiteral("italic") || style == QStringLiteral("oblique");
-    }
-    const QString family = words.join(QLatin1Char(' '));
-    if (family.isEmpty() ||
-        !QRegularExpression(QStringLiteral("^[A-Za-z0-9 _.+-]{1,96}$")).match(family).hasMatch()) return false;
-    font->setFamily(family);
-    font->setPointSizeF(size);
-    font->setBold(bold);
-    font->setItalic(italic);
-    return true;
-}
 void printFaults(const QList<RoxCli::SoapResult> &results)
 {
     for (const RoxCli::SoapResult &r : results) {
@@ -189,24 +116,11 @@ bool sendDesktopTool(const QString &tool)
 
 int main(int argc, char **argv)
 {
-    // The snapshot is taken as the calling user. Ask for Qt's GTK3 platform
-    // theme (when the plugin is installed) so the palette handed to the root
-    // window is the user's GTK3 theme, whatever Qt platform theme the session
-    // happens to export. Must happen before QApplication is constructed.
     bool snapshotRequested = false;
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--theme-snapshot") == 0) snapshotRequested = true;
     }
-    // Every unprivileged run (file manager, desktop, snapshot) follows the
-    // user's GTK3 theme through Qt's GTK3 platform theme, so a normal window
-    // and the root window opened from it look the same. A privileged process
-    // never starts it: it would read root's GTK settings. Set
-    // ROX_QT_KEEP_PLATFORMTHEME=1 to keep the session's own platform theme.
-    const bool useGtk3Theme = geteuid() != 0 &&
-                              qEnvironmentVariableIntValue("ROX_QT_KEEP_PLATFORMTHEME") == 0 &&
-                              gtk3PlatformThemeInstalled();
-    if (useGtk3Theme) qputenv("QT_QPA_PLATFORMTHEME", "gtk3");
-    const bool snapshotUsesGtk3 = snapshotRequested && useGtk3Theme;
+    RoxSessionTheme::prepareEnvironment();
 
     // ---- Command line (GTK3 main.c), handled before any GUI exists --------
     RoxCli::Parsed cli;
@@ -294,53 +208,29 @@ int main(int argc, char **argv)
     }
 
     QApplication app(argc, argv);
-    // Executed unprivileged by roxfiler-qt-root to capture the *effective* Qt
-    // palette and style, including settings that are not in kdeglobals.
-    if (app.arguments().contains(QStringLiteral("--theme-snapshot"))) {
-        const QSettings kdeGlobals(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
-                                       + QStringLiteral("/kdeglobals"), QSettings::IniFormat);
-        const Gtk3Settings gtk3 = readGtk3Settings();
-        // The user's GTK3 icon theme wins; kdeglobals and the Qt session are
-        // only the fallback when GTK3 names a theme root cannot see.
-        QString effectiveIcon;
-        if (iconThemeInstalledSystemWide(gtk3.icon)) effectiveIcon = gtk3.icon;
-        if (effectiveIcon.isEmpty()) effectiveIcon = kdeGlobals.value(QStringLiteral("Icons/Theme")).toString().trimmed();
-        if (!QRegularExpression(QStringLiteral("^[A-Za-z0-9_.+-]{1,96}$"))
-                 .match(effectiveIcon).hasMatch())
-            effectiveIcon = QIcon::themeName();
-        if (effectiveIcon.isEmpty() || effectiveIcon == QStringLiteral("hicolor"))
-            effectiveIcon = QStringLiteral("hicolor");
-        QFont effectiveFont = app.font();
-        fontFromPango(gtk3.font, &effectiveFont);  // keeps the Qt font if unparsable
+    RoxSessionTheme::ensureNativeStyle(app);
+    // Apply the privileged snapshot once, before creating any widgets.
+    if (geteuid() == 0) RoxRootPalette::apply(app);
+    RoxSessionTheme::applyEssoraScrollStyle(app);
+    RoxSessionTheme::configureIcons();
+    // Same Qt style, palette, icons and font as an ordinary user window.
+    if (snapshotRequested) {
+        // Resolve widget-level palette adjustments as in a normal filer window.
+        if (geteuid() != 0 && app.style() && RoxSessionTheme::luvarekScrollStyle(app.style()->objectName()))
+            app.setPalette(app.style()->standardPalette());
+        QWidget probe;
+        probe.ensurePolished();
         const QByteArray data = (QStringLiteral("PALETTE=")
-            + SonicThemeBridge::encode(app.palette()) + QStringLiteral("\nSTYLE=")
+            + SonicThemeBridge::encode(probe.palette()) + QStringLiteral("\nSTYLE=")
             + (app.style() ? app.style()->objectName() : QString())
-            + QStringLiteral("\nICON=") + effectiveIcon
-            + QStringLiteral("\nFONT=") + effectiveFont.toString()
-            // Tells roxfiler-qt-root the palette came from GTK3, so root must
-            // not start its own GTK3 platform theme from root's settings.
-            + QStringLiteral("\nPLATFORM=") + (snapshotUsesGtk3 ? QStringLiteral("gtk3") : QString())
+            + QStringLiteral("\nICON=") + QIcon::themeName()
+            + QStringLiteral("\nFONT=") + app.font().toString()
+            + QStringLiteral("\nPLATFORM=") + qEnvironmentVariable("QT_QPA_PLATFORMTHEME")
+            + QStringLiteral("\nSCROLLBAR=")
+            + RoxSessionTheme::scrollbarPolicyName(app)
             + QLatin1Char('\n')).toUtf8();
         fwrite(data.constData(), 1, size_t(data.size()), stdout);
         return 0;
-    }
-    // Only roxfiler-qt-root forwards this snapshot from the calling user's Qt
-    // session.  A direct root invocation retains the ordinary root settings.
-    if (geteuid() == 0) {
-        QPalette inherited(app.palette());
-        if (SonicThemeBridge::apply(inherited, qEnvironmentVariable("ROX_QT_THEME_PALETTE"))) {
-            app.setPalette(inherited);
-            // Some native Qt styles paint menus/toolbars using their own
-            // platform palettes, ignoring QApplication::setPalette(). Apply
-            // ONLY literal user-derived colours on those surfaces; this does
-            // not install or load any user-owned theme plugin into root.
-            RoxRootPalette::applyChrome(app, inherited);
-        }
-        const QString inheritedFont = qEnvironmentVariable("ROX_QT_THEME_FONT");
-        if (!inheritedFont.isEmpty()) {
-            QFont font;
-            if (font.fromString(inheritedFont)) app.setFont(font);
-        }
     }
     QCoreApplication::setOrganizationName(QStringLiteral("ROX-Filer2"));
     QCoreApplication::setOrganizationDomain(QStringLiteral("roxfiler2-qt"));
@@ -365,43 +255,6 @@ int main(int argc, char **argv)
              app.palette().color(QPalette::Window).name(), app.font().toString()));
     QGuiApplication::setDesktopFileName(isRoot ? QStringLiteral("roxfiler-qt-root")
                                                 : QStringLiteral("rox-filer2-qt"));
-
-    // SonicDE uses the Essora icon set and the standard hicolor fallback.
-    QStringList iconPaths = QIcon::themeSearchPaths();
-    const QStringList preferred = {
-        QStringLiteral("/usr/share/icons"),
-        QStringLiteral("/usr/local/share/icons"),
-        QStringLiteral("/opt/essora/sonicde/share/icons"),
-        QDir::homePath() + QStringLiteral("/.icons"),
-        QDir::homePath() + QStringLiteral("/.local/share/icons")
-    };
-    for (const QString &path : preferred) {
-        if (!iconPaths.contains(path))
-            iconPaths.prepend(path);
-    }
-    QIcon::setThemeSearchPaths(iconPaths);
-    // Respect the user's Qt/SonicDE icon theme (including the root launcher's
-    // sanitized kdeglobals). Only use Essora's icon theme if none was selected.
-    const QSettings kdeGlobals(
-        QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
-            + QStringLiteral("/kdeglobals"), QSettings::IniFormat);
-    const QString configuredIconTheme = kdeGlobals.value(QStringLiteral("Icons/Theme")).toString().trimmed();
-    const QRegularExpression safeTheme(QStringLiteral("^[A-Za-z0-9_.+-]{1,96}$"));
-    const QString inheritedIconTheme = isRoot ? qEnvironmentVariable("ROX_QT_THEME_ICON") : QString();
-    // Same order as the root snapshot: the user's GTK3 icon theme first.
-    const QString gtk3IconTheme = isRoot ? QString() : readGtk3Settings().icon;
-    if (safeTheme.match(inheritedIconTheme).hasMatch()) {
-        QIcon::setThemeName(inheritedIconTheme);
-    } else if (safeTheme.match(gtk3IconTheme).hasMatch()) {
-        QIcon::setThemeName(gtk3IconTheme);
-    } else if (safeTheme.match(configuredIconTheme).hasMatch()) {
-        QIcon::setThemeName(configuredIconTheme);
-    } else {
-        const QString sessionIconTheme = QIcon::themeName();
-        if (sessionIconTheme.isEmpty() || sessionIconTheme == QStringLiteral("hicolor"))
-            QIcon::setThemeName(QStringLiteral("hicolor"));
-    }
-    QIcon::setFallbackThemeName(QStringLiteral("hicolor"));
 
     const QString iconName = isRoot ? QStringLiteral("rox-filer2-qt-root")
                                     : QStringLiteral("rox-filer2-qt");

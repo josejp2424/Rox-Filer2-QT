@@ -10,6 +10,8 @@
 #include "pathbar.h"
 #include "drivemount.h"
 #include "imagemounter.h"
+#include "portabledevices.h"
+#include "deviceoperationguard.h"
 
 #include <QAction>
 #include <QAbstractItemView>
@@ -91,13 +93,13 @@ enum PlaceRoles {
     MountPointRole,
     DeviceRowRole,
     EjectRole,        // the row shows the unmount (eject) icon
-    ImagePathRole     // set for a ROX-managed disk image
+    ImagePathRole,    // set for a ROX-managed disk image
+    PortableRole      // key of a phone, camera or other portable device
 };
 
 // GTK3 drives list: a device is an ordinary row (icon + name) like the
 // Places entries, with the eject icon at its right end. 1.0.13 and earlier
-// put a QToolButton in each row; under the root window's chrome stylesheet
-// (QToolButton background) that drew a box around every partition.
+// put a QToolButton in each row, which drew a box around every partition.
 constexpr int kEjectSize = 16;
 constexpr int kEjectMargin = 6;
 
@@ -273,31 +275,6 @@ MainWindow::MainWindow(const QStringList &initialPaths, QWidget *parent)
         column->addWidget(m_rootSplitter, 1);
         setCentralWidget(holder);
     }
-    // A root Qt process may pick the fallback light QStyle even though its
-    // inherited, validated palette is dark. Restrict the palette-backed CSS
-    // to file-manager chrome; do NOT load the caller's QSS/plugins as root.
-    if (geteuid() == 0 && !qEnvironmentVariable("ROX_QT_THEME_PALETTE").isEmpty()) {
-        const QPalette p = qApp->palette();
-        const QString window = p.color(QPalette::Window).name(QColor::HexRgb);
-        const QString foreground = p.color(QPalette::WindowText).name(QColor::HexRgb);
-        const QString input = p.color(QPalette::Base).name(QColor::HexRgb);
-        const QString inputText = p.color(QPalette::Text).name(QColor::HexRgb);
-        const QString button = p.color(QPalette::Button).name(QColor::HexRgb);
-        const QString highlight = p.color(QPalette::Highlight).name(QColor::HexRgb);
-        const QString highlighted = p.color(QPalette::HighlightedText).name(QColor::HexRgb);
-        const QString separator = p.color(QPalette::Mid).name(QColor::HexRgb);
-        setStyleSheet(QStringLiteral(
-            "QMenuBar, QToolBar { background-color: %1; color: %2; border: 0px; }"
-            "QMenuBar::item { background: transparent; color: %2; }"
-            "QMenuBar::item:selected, QMenuBar::item:pressed { background: %6; color: %7; }"
-            "QMenu { background-color: %1; color: %2; border: 1px solid %8; }"
-            "QMenu::item:selected { background-color: %6; color: %7; }"
-            "QToolBar QToolButton { background: transparent; color: %2; border: 0px; }"
-            "QToolBar QToolButton:hover, QToolBar QToolButton:checked { background: %5; }"
-            "QToolBar QLabel { color: %2; background: transparent; }"
-            "QToolBar QLineEdit { background-color: %3; color: %4; selection-background-color: %6; selection-color: %7; }"
-        ).arg(window, foreground, input, inputText, button, highlight, highlighted, separator));
-    }
     buildPlaces();
     // Images mounted by ROX (this window, another ROX window, the GTK3 build or
     // the desktop icons) are recorded in the Image Mounter state files, like
@@ -313,6 +290,12 @@ MainWindow::MainWindow(const QStringList &initialPaths, QWidget *parent)
         }
     });
     imageRefresh->start();
+    // Phones, cameras and iPhones (GTK3 drives.c portable devices).  One
+    // shared scanner per process; rebuild Places only when the list changes.
+    connect(PortableDevices::Monitor::instance(), &PortableDevices::Monitor::changed, this, [this] {
+        if (PortableDevices::signature(PortableDevices::Monitor::instance()->devices()) != m_portableSnapshot)
+            buildPlaces();
+    });
 
     QSettings settings;
     restoreGeometry(settings.value(QStringLiteral("window/geometry")).toByteArray());
@@ -501,6 +484,11 @@ void MainWindow::buildUi()
     connect(m_tabs, &QTabWidget::tabCloseRequested, this, &MainWindow::closeTab);
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] { m_filter->clear(); syncUiFromCurrentPage(); });
     connect(m_places, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
+        if (!item->data(PortableRole).toString().isEmpty()) {
+            if (QGuiApplication::mouseButtons() == Qt::NoButton)
+                openPortable(item->data(PortableRole).toString());
+            return;
+        }
         if (item->data(DeviceRowRole).toBool()) {
             // Mouse clicks are handled by itemClicked; this is Enter/Return.
             if (QGuiApplication::mouseButtons() == Qt::NoButton)
@@ -512,6 +500,10 @@ void MainWindow::buildUi()
             currentPage()->navigateActive(path);
     });
     connect(m_places, &QListWidget::itemClicked, this, [this](QListWidgetItem *item) {
+        if (!item->data(PortableRole).toString().isEmpty()) {
+            openPortable(item->data(PortableRole).toString());
+            return;
+        }
         if (item->data(DeviceRowRole).toBool()) {
             openDevice(item->data(DeviceRole).toString(), item->data(MountPointRole).toString());
             return;
@@ -827,15 +819,15 @@ void MainWindow::rebuildDevices()
     const bool showSystem = deviceSettings.value(QStringLiteral("devices/showSystem"), false).toBool();
     const bool showImages = deviceSettings.value(QStringLiteral("devices/showImages"), true).toBool();
     bool imageHeader = false;
-    for (const DeviceInfo &d : devices) {
+    const auto addRow = [&](const DeviceInfo &d) {
         if (d.image) {
-            if (!showImages) continue; // Protected images are VISIBLE; only eject is restricted.
+            if (!showImages) return; // Protected images are VISIBLE; only eject is restricted.
             if (!imageHeader) { addHeader(m_places, tr("Mounted images")); imageHeader = true; }
-        } else if ((d.removable && !showRemovable) || (!d.removable && !showInternal)) continue;
-        if (onlyMounted && d.mountPoint.isEmpty()) continue;
+        } else if ((d.removable && !showRemovable) || (!d.removable && !showInternal)) return;
+        if (onlyMounted && d.mountPoint.isEmpty()) return;
         if (!showSystem && (d.mountPoint == QStringLiteral("/") ||
                             d.mountPoint == QStringLiteral("/boot") ||
-                            d.mountPoint == QStringLiteral("/boot/efi"))) continue;
+                            d.mountPoint == QStringLiteral("/boot/efi"))) return;
         const QString iconName = d.image
             ? (d.fsType == QStringLiteral("iso9660") || d.fsType == QStringLiteral("udf")
                 ? QStringLiteral("media-optical") : QStringLiteral("drive-harddisk"))
@@ -870,6 +862,44 @@ void MainWindow::rebuildDevices()
             if (d.image)
                 item->setData(ImagePathRole, d.imagePath);
         }
+    };
+    // GTK3 order: partitions, Portable Devices, Mounted Images.
+    for (const DeviceInfo &d : devices)
+        if (!d.image) addRow(d);
+    if (showRemovable) addPortableRows();
+    else m_portableSnapshot = PortableDevices::signature(PortableDevices::Monitor::instance()->devices());
+    for (const DeviceInfo &d : devices)
+        if (d.image) addRow(d);
+}
+
+void MainWindow::addPortableRows()
+{
+    const PortableDevices::List portable = PortableDevices::Monitor::instance()->devices();
+    m_portableSnapshot = PortableDevices::signature(portable);
+    if (portable.isEmpty())
+        return;
+    bool header = false;
+    for (const PortableDevices::Device &p : portable) {
+        if (QSettings().value(QStringLiteral("devices/onlyMounted"), false).toBool() && !p.isMounted()) continue;
+        if (!header) { addHeader(m_places, PortableDevices::sectionTitle()); header = true; }
+        QIcon picture;
+        for (const QString &name : p.iconNames()) {
+            if (QIcon::hasThemeIcon(name)) { picture = QIcon::fromTheme(name); break; }
+        }
+        if (picture.isNull())
+            picture = qApp->style()->standardIcon(QStyle::SP_DriveHDIcon);
+        auto *item = new QListWidgetItem(picture, p.label.isEmpty() ? p.id : p.label, m_places);
+        item->setData(DeviceRowRole, true);
+        item->setData(DeviceRole, p.id);
+        item->setData(PortableRole, p.key());
+        item->setData(MountPointRole, p.mountPoint);
+        item->setSizeHint(QSize(0, 31));
+        QStringList tip{p.transportName()};
+        tip << (p.isMounted() ? p.mountPoint : tr("Not mounted"));
+        item->setToolTip(tip.join(QStringLiteral(" · ")));
+        // Same eject arrow as partitions: it is also the mounted indicator.
+        if (p.isMounted())
+            item->setData(EjectRole, true);
     }
 }
 
@@ -888,6 +918,11 @@ bool MainWindow::handleEjectClick(QEvent *event)
     // the release performs the unmount.
     if (event->type() != QEvent::MouseButtonRelease)
         return true;
+    const QString portable = item->data(PortableRole).toString();
+    if (!portable.isEmpty()) {
+        QTimer::singleShot(0, this, [this, portable] { unmountPortable(portable); });
+        return true;
+    }
     const QString image = item->data(ImagePathRole).toString();
     if (!image.isEmpty()) {
         // Image Mounter: umount + detach the loop + remove the state.
@@ -946,6 +981,68 @@ void MainWindow::unmountDevice(const QString &device)
         if (!ok) { statusBar()->clearMessage(); return; }
         buildPlaces();
         statusBar()->showMessage(tr("Device unmounted safely."), 3500);
+    });
+}
+
+// GTK3 portable_mount_drive(): mount with the helper, then open the folder.
+void MainWindow::openPortable(const QString &key)
+{
+    PortableDevices::Device device;
+    if (!PortableDevices::Monitor::instance()->find(key, &device))
+        return;
+    if (device.isMounted()) {
+        if (currentPage()) currentPage()->navigateActive(device.mountPoint);
+        return;
+    }
+    const QString name = device.label.isEmpty() ? device.id : device.label;
+    statusBar()->showMessage(tr("Mounting %1…").arg(name));
+    QPointer<MainWindow> self(this);
+    PortableDevices::mount(this, device, [self, name](const QString &mountPoint, const QString &error) {
+        if (!self) return;
+        if (mountPoint.isEmpty()) {
+            self->statusBar()->clearMessage();
+            QMessageBox::warning(self, PortableDevices::sectionTitle(), error);
+            return;
+        }
+        if (self->currentPage()) self->currentPage()->navigateActive(mountPoint);
+        self->statusBar()->showMessage(tr("Mounted %1").arg(name), 3500);
+    });
+}
+
+void MainWindow::unmountPortable(const QString &key)
+{
+    PortableDevices::Device device;
+    if (!PortableDevices::Monitor::instance()->find(key, &device) || !device.isMounted())
+        return;
+    // Check for active transfers before moving any panes away.
+    auto probe = DeviceOperationGuard::acquire({device.mountPoint}, true);
+    if (!probe) {
+        QMessageBox::warning(this, PortableDevices::sectionTitle(),
+            QCoreApplication::translate("PortableDevices", "The device is busy. Try again when the operation finishes."));
+        return;
+    }
+    // Every file-manager window and both sides of each split tab.
+    for (QWidget *widget : QApplication::topLevelWidgets()) {
+        auto *window = qobject_cast<MainWindow *>(widget);
+        if (!window) continue;
+        for (BrowserPage *page : window->pages()) {
+            for (FilePane *pane : {page->activePane(), page->otherPane()}) {
+                if (pane && FileOps::isInside(pane->currentPath(), device.mountPoint))
+                    pane->navigate(QDir::homePath());
+            }
+        }
+    }
+    probe.reset();
+    statusBar()->showMessage(tr("Unmounting %1…").arg(device.label.isEmpty() ? device.id : device.label));
+    QPointer<MainWindow> self(this);
+    PortableDevices::unmount(this, device, [self](bool ok, const QString &error) {
+        if (!self) return;
+        if (!ok) {
+            self->statusBar()->clearMessage();
+            QMessageBox::warning(self, PortableDevices::sectionTitle(), error);
+            return;
+        }
+        self->statusBar()->showMessage(tr("Device unmounted safely."), 3500);
     });
 }
 
@@ -1744,6 +1841,17 @@ void MainWindow::showOptions()
     auto *hidden = addCheck(appearance, tr("Show hidden files by default"),
                             currentPage() ? currentPage()->activePane()->showHidden()
                             : settings.value(QStringLiteral("display/showHidden"), false).toBool());
+    auto *recentRow = new QHBoxLayout;
+    auto *recentLabel = new QLabel(tr("Recent files in bold (minutes):"), &dialog);
+    auto *recentMinutes = new QSpinBox(&dialog);
+    recentMinutes->setRange(0, RoxRecent::maxMinutes);
+    recentMinutes->setSpecialValueText(tr("Disabled"));
+    recentMinutes->setValue(RoxRecent::minutes(settings));
+    recentLabel->setBuddy(recentMinutes);
+    recentRow->addWidget(recentLabel);
+    recentRow->addWidget(recentMinutes);
+    recentRow->addStretch();
+    appearance->addLayout(recentRow);
     appearance->addStretch();
 
     auto *volumes = addPage(tr("Drives and partitions"), QStringLiteral("drive-harddisk"));
@@ -1906,6 +2014,7 @@ void MainWindow::showOptions()
         RoxOptions::setNewInstanceMode(RoxOptions::NewInstanceMode(instanceMode->currentData().toInt()));
     settings.setValue(QStringLiteral("display/thumbnails"), thumbs->isChecked());
     settings.setValue(QStringLiteral("display/showHidden"), hidden->isChecked());
+    settings.setValue(QLatin1String(RoxRecent::settingsKey), recentMinutes->value());
     settings.setValue(QStringLiteral("devices/showInternal"), internal->isChecked());
     settings.setValue(QStringLiteral("devices/showRemovable"), removable->isChecked());
     settings.setValue(QStringLiteral("devices/onlyMounted"), onlyMounted->isChecked());
@@ -1938,9 +2047,11 @@ void MainWindow::showOptions()
         if (auto *page = qobject_cast<BrowserPage *>(m_tabs->widget(i))) {
             page->activePane()->setThumbnails(thumbs->isChecked());
             page->activePane()->setShowHidden(hidden->isChecked());
+            page->activePane()->refreshRecent();
             if (FilePane *other = page->otherPane()) {
                 other->setThumbnails(thumbs->isChecked());
                 other->setShowHidden(hidden->isChecked());
+                other->refreshRecent();
             }
         }
     }

@@ -848,6 +848,14 @@ Ejemplos:  size &gt; 1M      'ptr*' and IsDir      mtime after 1 week ago      -
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>Archivos recientes en negrita (minutos):</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>Desactivado</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>Previsualizar video al mantener el puntero sobre un archivo (requiere mpv)</translation>
         </message>
@@ -2765,6 +2773,53 @@ Total: %3 (%4 bytes)</translation>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>Ejecutando como usuario &apos;%1&apos;</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>Dispositivos portátiles</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>Dispositivo MTP</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>Cámara (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Medio</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>No se pudo montar «%1».</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>No se pudo desmontar «%1».</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>No se encontró el programa requerido &apos;%1&apos;.</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>Se agotó el tiempo de espera de la operación.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>El dispositivo está ocupado. Volvé a intentarlo cuando termine la operación.</translation>
         </message>
     </context>
 </TS>

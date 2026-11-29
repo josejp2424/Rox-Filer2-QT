@@ -10,6 +10,7 @@
 #include "roxopen.h"
 #include "xattrs.h"
 #include "roxoptions.h"
+#include "themebridge.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -48,6 +49,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QScrollBar>
@@ -449,6 +451,14 @@ FilePane::FilePane(QWidget *parent)
         }
     });
 
+    // Repaint only the visible viewport, not the full filesystem model.
+    // This also catches changes to existing files made by external programs,
+    // and expires bold text without rescanning the directory or resetting selection.
+    auto *recentTimer = new QTimer(this);
+    recentTimer->setInterval(RoxRecent::refreshMs);
+    connect(recentTimer, &QTimer::timeout, this, [this] { refreshRecent(); });
+    recentTimer->start();
+
     createActions();
     applyIconLayout();
     applySort();
@@ -545,6 +555,7 @@ void FilePane::navigate(const QString &path, bool addHistory)
     m_typeAheadText.clear();
     m_typeAheadClock.invalidate();
     m_proxy->setVisibleRoot(target);
+    m_model->refreshRecent();
     m_model->setRootPath(target);
     updateRoots();
     emit currentPathChanged(target);
@@ -1097,6 +1108,14 @@ void FilePane::queueIconLayout()
     });
 }
 
+void FilePane::refreshRecent()
+{
+    m_model->refreshRecent();
+    if (!isVisible()) return;
+    if (m_icons->isVisible()) m_icons->viewport()->update();
+    if (m_details->isVisible()) m_details->viewport()->update();
+}
+
 void FilePane::changeIconSize(int step)
 {
     int idx = 0;
@@ -1434,8 +1453,20 @@ void FilePane::buildItemMenu(QMenu *menu, const QStringList &paths)
         !QStandardPaths::findExecutable(QStringLiteral("pkexec")).isEmpty()) {
         const QString rootLauncher = QStandardPaths::findExecutable(QStringLiteral("roxfiler-qt-root"));
         if (!rootLauncher.isEmpty()) {
-            menu->addAction(themeIcon("dialog-password"), tr("Open as root"), this, [rootLauncher, first] {
-                QProcess::startDetached(rootLauncher, {first});
+            menu->addAction(themeIcon("dialog-password"), tr("Open as root"), this, [this, rootLauncher, first] {
+                // Capture the actual running application's appearance, not a
+                // second Qt process which might resolve a different theme.
+                auto env = QProcessEnvironment::systemEnvironment();
+                env.insert(QStringLiteral("ROX_QT_THEME_PALETTE"), SonicThemeBridge::encode(window()->palette()));
+                env.insert(QStringLiteral("ROX_QT_THEME_STYLE"), qApp->style()->objectName());
+                env.insert(QStringLiteral("ROX_QT_THEME_ICON"), QIcon::themeName());
+                env.insert(QStringLiteral("ROX_QT_THEME_FONT"), qApp->font().toString());
+                env.insert(QStringLiteral("ROX_QT_THEME_PLATFORM"), qEnvironmentVariable("QT_QPA_PLATFORMTHEME"));
+                QProcess launcher;
+                launcher.setProgram(rootLauncher);
+                launcher.setArguments({first});
+                launcher.setProcessEnvironment(env);
+                launcher.startDetached();
             });
         }
     }
@@ -1931,6 +1962,7 @@ void FilePane::newBlankFile()
         return;
     }
     f.close();
+    m_model->markRecent(f.fileName());
     selectPathWhenLoaded(f.fileName());
 }
 

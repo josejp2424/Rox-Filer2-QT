@@ -6,6 +6,7 @@
 #include <QColor>
 #include <QString>
 #include <QStringList>
+#include <QtGlobal>
 
 namespace SonicThemeBridge {
 inline constexpr QPalette::ColorRole roles[] = {
@@ -32,32 +33,44 @@ inline QString encode(const QPalette &palette)
             result.push_back(QString::number(rgba, 16).rightJustified(8, QLatin1Char('0')));
         }
     }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    for (const auto group : groups)
+        result.push_back(QString::number(palette.color(group, QPalette::Accent).rgba(), 16)
+                             .rightJustified(8, QLatin1Char('0')));
+#endif
     return result.join(QLatin1Char(','));
 }
 
 inline bool apply(QPalette &palette, const QString &value)
 {
-    if (value.size() != count * 8 + count - 1)
+    // Qt 6.6 introduced Accent. Accept old snapshots and newer snapshots
+    // across the supported Qt runtimes; old snapshots inherit Highlight.
+    if (value.size() != count * 9 - 1 && value.size() != (count + 3) * 9 - 1)
         return false;
     const QStringList colors = value.split(QLatin1Char(','));
-    if (colors.size() != count)
-        return false;
-    int index = 0;
-    for (const auto group : groups) {
-        for (const auto role : roles) {
-            const QString &token = colors.at(index++);
-            if (token.size() != 8) return false;
-            for (const QChar c : token) {
-                const ushort x = c.unicode();
-                if (!((x >= '0' && x <= '9') || (x >= 'a' && x <= 'f') || (x >= 'A' && x <= 'F')))
-                    return false;
-            }
-            bool ok = false;
-            const quint32 rgba = token.toUInt(&ok, 16);
-            if (!ok) return false;
-            palette.setColor(group, role, QColor::fromRgba(rgba));
+    if (colors.size() != count && colors.size() != count + 3) return false;
+    QList<QColor> decoded;
+    for (const QString &token : colors) {
+        if (token.size() != 8) return false;
+        for (const QChar c : token) {
+            const ushort x = c.unicode();
+            if (!((x >= '0' && x <= '9') || (x >= 'a' && x <= 'f') || (x >= 'A' && x <= 'F')))
+                return false;
         }
+        bool ok = false;
+        const quint32 rgba = token.toUInt(&ok, 16);
+        if (!ok) return false;
+        decoded.append(QColor::fromRgba(rgba));
     }
+    int index = 0;
+    for (const auto group : groups)
+        for (const auto role : roles)
+            palette.setColor(group, role, decoded.at(index++));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    for (const auto group : groups)
+        palette.setColor(group, QPalette::Accent, colors.size() == count + 3
+                         ? decoded.at(index++) : palette.color(group, QPalette::Highlight));
+#endif
     return true;
 }
 } // namespace SonicThemeBridge

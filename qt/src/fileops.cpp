@@ -1,4 +1,5 @@
 #include "fileops.h"
+#include "deviceoperationguard.h"
 #include "mimeapps.h"
 #include "transferprogress.h"
 
@@ -612,8 +613,15 @@ void transfer(QWidget *parent, const QStringList &sources, const QString &destDi
     }
 
     const QString title = move ? QCoreApplication::translate("FileOps", "Moving…") : QCoreApplication::translate("FileOps", "Copying…");
+    auto lease = DeviceOperationGuard::acquire(sources + QStringList{destDir} + completedDestinations, false);
+    if (!lease) {
+        QMessageBox::warning(parent, QCoreApplication::translate("FileOps", "File operation"),
+                             QCoreApplication::translate("PortableDevices", "The device is busy. Try again when the operation finishes."));
+        if (done) done(false);
+        return;
+    }
     QPointer<QWidget> guard(parent);
-    auto finished = [guard, move, skippedItems, completedDestinations, done](bool ok, const QString &errors) {
+    auto finished = [guard, move, skippedItems, completedDestinations, done, lease](bool ok, const QString &errors) {
         showErrors(guard, move ? QCoreApplication::translate("FileOps", "Move") : QCoreApplication::translate("FileOps", "Copy"), errors);
         if (ok) emit events()->destinationsCreated(completedDestinations);
         if (done) done(ok && !skippedItems);

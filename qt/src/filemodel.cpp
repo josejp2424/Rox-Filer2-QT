@@ -4,8 +4,6 @@
 #include <QDateTime>
 #include <QApplication>
 #include <QPalette>
-#include <QTimer>
-#include <QBrush>
 #include <QDir>
 #include <QFileInfo>
 #include <QIcon>
@@ -19,6 +17,7 @@
 RoxFileModel::RoxFileModel(QObject *parent)
     : QFileSystemModel(parent)
 {
+    refreshRecent();
     connect(Thumbnailer::instance(), &Thumbnailer::thumbnailReady,
             this, &RoxFileModel::onThumbnailReady);
 }
@@ -27,15 +26,13 @@ QVariant RoxFileModel::data(const QModelIndex &index, int role) const
 {
     if (role == Qt::ToolTipRole && index.column() == 0)
         return filePath(index); // always inspectable, even for narrow windows
-    if (!m_recent.isEmpty() && index.column() == 0 &&
-        m_recent.contains(QDir::cleanPath(filePath(index)))) {
-        if (role == Qt::BackgroundRole) {
-            QColor color = QApplication::palette().color(QPalette::Highlight);
-            color.setAlpha(90);  // Same Qt/SonicDE theme color, translucent.
-            return QBrush(color);
-        }
-        if (role == RoxRecentRole)
-            return true; // bold is applied by the delegates (see RoxItemDelegate)
+    if (role == RoxRecentRole) {
+        if (index.column() != 0 || !index.isValid() || m_recentMinutes == 0)
+            return false;
+        const QString path = QDir::cleanPath(filePath(index));
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        return RoxRecent::timestampIsRecent(m_recent.value(path), now, m_recentMinutes) ||
+               RoxRecent::fileIsRecent(path, now, m_recentMinutes);
     }
     if (role == Qt::DecorationRole && index.column() == 0 && m_thumbnails) {
         const QString path = filePath(index);
@@ -54,16 +51,23 @@ QVariant RoxFileModel::data(const QModelIndex &index, int role) const
 
 void RoxFileModel::markRecent(const QString &path)
 {
+    if (m_recentMinutes == 0 || path.isEmpty()) return;
     const QString clean = QDir::cleanPath(path);
-    m_recent.insert(clean);
+    m_recent.insert(clean, QDateTime::currentMSecsSinceEpoch());
     const QModelIndex idx = index(clean);
-    if (idx.isValid()) emit dataChanged(idx, idx, {Qt::BackgroundRole, RoxRecentRole});
-    // GTK's wink is transient. Leave a longer, steady indication for Qt.
-    QTimer::singleShot(12000, this, [this, clean] {
-        if (!m_recent.remove(clean)) return;
-        const QModelIndex idx = index(clean);
-        if (idx.isValid()) emit dataChanged(idx, idx, {Qt::BackgroundRole, RoxRecentRole});
-    });
+    if (idx.isValid()) emit dataChanged(idx, idx, {RoxRecentRole});
+}
+
+void RoxFileModel::refreshRecent()
+{
+    m_recentMinutes = RoxRecent::minutes(QSettings());
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    for (auto it = m_recent.begin(); it != m_recent.end();) {
+        if (!RoxRecent::timestampIsRecent(it.value(), now, m_recentMinutes))
+            it = m_recent.erase(it);
+        else
+            ++it;
+    }
 }
 
 void RoxFileModel::setThumbnailsEnabled(bool enabled)

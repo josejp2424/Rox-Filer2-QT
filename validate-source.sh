@@ -9,7 +9,8 @@ r=Path('qt')
 assert not Path('ROX-Filer/src').exists(), 'unexpected GTK3 tree'
 changelog = Path('CHANGELOG.md').read_text(encoding='utf-8')
 assert '## Rox-Filer2-QT 1.0.16' in changelog and 'from 1.0.7 through 1.0.16' in changelog, 'consolidated release changelog missing'
-assert sum(line.startswith('## ') for line in changelog.splitlines()) == 1, 'expected a single release entry'
+assert '## Rox-Filer2-QT 1.0.17' in changelog, 'new release missing'
+assert '## Rox-Filer2-QT 1.0.18' in changelog, 'new release missing'
 assert Path('build-void.sh').exists() and Path('.gitignore').exists(), 'GitHub/Void support missing'
 assert len(list((r/'translations').glob('rox-filer2-qt_*.ts'))) == 11, 'translation count'
 for f in (r/'translations').glob('*.ts'):ET.parse(f)
@@ -18,13 +19,16 @@ for e in ET.parse(r/'data/rox-qt.qrc').iter('file'):
     assert (r/'data'/e.text).is_file(), 'missing qrc file: '+e.text
 s=(r/'src/main.cpp').read_text()
 assert '--desktop' in s and 'DesktopShell desktop' in s
-assert 'RoxRootPalette::applyChrome' in s
+assert 'RoxRootPalette::apply(app)' in s
+assert 'RoxSessionTheme::prepareEnvironment()' in s
+assert 'RoxSessionTheme::configureIcons()' in s
 assert (r/'src/rootpalette.h').exists()
 s=(r/'src/qt_drives.cpp').read_text()
 assert 'm_force' in s and 'DesktopDriveController controller(force)' in s
 s=(r/'CMakeLists.txt').read_text()
 assert 'find_package(Qt6 6.4 REQUIRED' in s
-assert 'VERSION 1.0.16' in s
+assert 'VERSION 1.0.18' in s
+assert 'src/portabledevices.cpp src/portabledevices.h' in s and 'tests/test_portable.cpp' in s
 assert 'src/rootpalette.h' in s
 assert 'src/desktopshell.cpp src/desktopshell.h' in s
 assert 'find_package(X11 QUIET)' in s
@@ -45,10 +49,58 @@ assert 'connect(choose, &QPushButton::clicked, &dialog, [this, &dialog, mode]' i
 # 1.0.11: the desktop never scrolls and its context menu lives on the view.
 assert 'void wheelEvent(QWheelEvent *event) override { event->ignore(); }' in (r/'src/desktopshell.h').read_text()
 assert 'icons->setContextMenuPolicy(Qt::CustomContextMenu)' in shell
-# 1.0.12: unprivileged windows follow the user's GTK3 theme like the root one.
-assert 'ROX_QT_KEEP_PLATFORMTHEME' in (r/'src/main.cpp').read_text()
+# 1.0.17: palette-aware generic Qt scrollbar.
+assert 'RoxSessionTheme::applyEssoraScrollStyle(app)' in (r/'src/main.cpp').read_text()
+assert 'RoxSessionTheme::applyEssoraScrollStyle(app)' in (r/'src/qt_drives.cpp').read_text()
+scroll=(r/'src/essorascrollstyle.h').read_text()
+assert 'QProxyStyle' in scroll and 'drawRoundedRect' in scroll and 'QPalette::Highlight' in scroll
+assert 'hitTestComplexControl' in scroll and 'subControlRect' in scroll and 'setStyleSheet' not in scroll
+# 1.0.17: LUVAREK external style keeps the application style intact.
+assert 'LuvarekScrollPolicy' in scroll and 'bar->setStyle(m_style)' in scroll
+assert 'scrollbarPolicyName(app)' in (r/'src/main.cpp').read_text()
+assert 'luvarek-external' in (r/'tests/test_theme.cpp').read_text()
+# 1.0.17: mouse events must hit the actual thumb and track even with SC_None.
+hit=scroll.split('SubControl hitTestComplexControl',1)[1].split('void drawComplexControl',1)[0]
+assert 'option->subControls' not in hit
+assert 'subControlRect(control, option, part, widget).contains(pos)' in hit
+theme_tests=(r/'tests/test_theme.cpp').read_text()
+assert 'opt.subControls = QStyle::SC_None;' in theme_tests
+assert 'checkMouseScroll(existing' in theme_tests and 'checkMouseScroll(genericVertical' in theme_tests
+assert 'QEvent::MouseButtonPress' in theme_tests and 'QEvent::MouseMove' in theme_tests
+# 1.0.17: native Qt priority and isolated root theme snapshots.
+assert 'qputenv("QT_QPA_PLATFORMTHEME", "gtk3")' not in (r/'src/main.cpp').read_text()
+assert 'setStyleSheet' not in (r/'src/rootpalette.h').read_text()
+for name in ('sessiontheme.h', 'rootpalette.h', 'essorascrollstyle.h'):
+    assert 'QStyleFactory::create(QStringLiteral("Fusion"))' not in (r/'src'/name).read_text()
+assert 'preferredPlatform' in (r/'src/sessiontheme.h').read_text()
+assert 'preferredPlatform("gtk3", "LUVAREK"' in theme_tests
+assert 'SonicThemeBridge::encode(window()->palette())' in (r/'src/filepane.cpp').read_text()
+assert 'setStyleSheet' not in (r/'src/mainwindow.cpp').read_text()
+assert 'ROX_QT_THEME_STYLE' in (r/'src/rox_qt_root_launcher.c').read_text()
+assert 'QCryptographicHash' in (r/'src/roxipc.cpp').read_text()
+assert 'RoxSessionTheme::configureIcons()' in (r/'src/qt_drives.cpp').read_text()
 assert 'connect(choose, &QPushButton::clicked, &dialog, [=]' not in shell
 assert 'package-deb.sh' in Path('build.sh').read_text()
+# 1.0.17: portable devices as GTK3 drives.c, runtime helpers only, no GVfs.
+pd=(r/'src/portabledevices.cpp').read_text()
+for helper in ('simple-mtpfs', 'jmtpfs', 'gphotofs', 'gphoto2', 'idevice_id', 'ifuse', 'fusermount3'):
+    assert helper in pd, 'portable helper missing: '+helper
+assert 'gvfs' not in pd.lower() and 'libmtp.h' not in pd
+assert 'PortableDevices::Monitor' in (r/'src/mainwindow.cpp').read_text()
+assert 'PortableDevices::Monitor' in shell
+assert 'PortableDevices::Monitor' in (r/'src/qt_drives.cpp').read_text()
+assert '!d.portable' in (r/'src/qt_drives.cpp').read_text(), 'portable devices must never be automounted'
+for f in (r/'translations').glob('*.ts'):
+    assert '<name>PortableDevices</name>' in f.read_text(encoding='utf-8'), 'portable strings missing: '+f.name
+assert 'gvfs' not in Path('dependencies.sh').read_text(), 'GVfs must not be installed'
+assert 'confirmedUnmounted(mountPoint)' in pd and 'ok || !detail::isMountPoint' not in pd
+assert 'ownedDirectories()' in pd and 'createOwnedDirectory(target)' in pd and 'ourMountDirectory' not in pd
+assert 'NETLINK_KOBJECT_UEVENT' in pd and 'parseJmtpfsDevices' in pd
+assert 'DeviceOperationGuard::acquire' in pd and 'DeviceOperationGuard::acquire' in (r/'src/fileops.cpp').read_text()
+assert 'LOCK_NB' in (r/'src/deviceoperationguard.h').read_text()
+assert 'page->otherPane()' in (r/'src/mainwindow.cpp').read_text()
+for ts in (r/'translations').glob('*.ts'):
+    assert 'The device is busy. Try again when the operation finishes.' in ts.read_text(encoding='utf-8')
 fileops=(r/'src/fileops.cpp').read_text()
 filepane=(r/'src/filepane.cpp').read_text()
 # 1.0.5: image mounting is a port of GTK3 image_mounter.c (imagemounter.cpp).
@@ -122,6 +174,18 @@ assert 'rox-qt-hover-test' in cm and 'hover_preview' in cm
 assert 'Qt6 6.11.2 EXACT' not in s
 for term in ['Qt6::Core','Qt6::Gui','Qt6::Widgets','Qt6::DBus','Qt6::Network']:
     assert term in s
+assert 'alreadyActive' in (r/'src/rootpalette.h').read_text()
+assert 'SonicThemeBridge::encode(window()->palette())' in filepane
+assert 'launcher.setProcessEnvironment(env)' in filepane
+assert 'snapshot_platform' in (r/'data/roxfiler-qt-root').read_text()
+# 1.0.17: recent names from filesystem timestamps, external changes, and expiry.
+recent=(r/'src/recentfiles.h').read_text()
+assert 'st_ctim' in recent and 'st_mtim' in recent and 'defaultMinutes = 5' in recent
+assert 'RoxRecent::fileIsRecent' in (r/'src/filemodel.cpp').read_text()
+assert 'RoxRecent::fileIsRecent' in shell and 'RoxRecentRole' in shell
+assert 'external-download.txt' in (r/'tests/test_clicks.cpp').read_text()
+for ts in (r/'translations').glob('*.ts'):
+    assert 'Recent files in bold (minutes):' in ts.read_text(encoding='utf-8')
 print('PASS: Qt-only source, 11 TS catalogs, Polkit XML, resources, desktop mode, Qt portability')
 PY
 for src in qt/src/rox_qt_mount_helper.c qt/src/rox_qt_root_launcher.c qt/src/rox_qt_smb_helper.c; do

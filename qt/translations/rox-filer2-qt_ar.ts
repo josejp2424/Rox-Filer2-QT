@@ -783,6 +783,14 @@ Destination: %2</source>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>إظهار أسماء الملفات الحديثة بخط عريض (بالدقائق):</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>معطّل</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>معاينة الفيديو عند بقاء المؤشر فوق ملف (يتطلب mpv)</translation>
         </message>
@@ -2603,6 +2611,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>يعمل بصفة المستخدم &apos;%1&apos;</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>الأجهزة المحمولة</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>جهاز MTP</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>آيفون / آيباد</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>أندرويد / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>كاميرا (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>وسائط</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>تعذّر تركيب &apos;%1&apos;.</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>تعذر إلغاء تحميل &apos;%1&apos;.</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>لم يتم العثور على البرنامج المطلوب &apos;%1&apos;.</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>انتهت مهلة العملية.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>الجهاز مشغول. حاول مرة أخرى عند انتهاء العملية.</translation>
         </message>
     </context>
 </TS>

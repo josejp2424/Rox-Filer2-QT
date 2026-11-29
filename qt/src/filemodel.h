@@ -2,14 +2,12 @@
 
 #include <QCollator>
 #include <QFileSystemModel>
-#include <QSet>
+#include <QHash>
+#include "recentfiles.h"
 #include <QSortFilterProxyModel>
 #include <QStyledItemDelegate>
 
 #include <functional>
-
-/* Custom role: true while an item is "new" (just copied/moved/linked/created). */
-constexpr int RoxRecentRole = Qt::UserRole + 40;
 
 /* QFileSystemModel that returns image thumbnails as DecorationRole. */
 class RoxFileModel final : public QFileSystemModel
@@ -23,11 +21,13 @@ public:
     void setThumbnailsEnabled(bool enabled);
     bool thumbnailsEnabled() const { return m_thumbnails; }
     void markRecent(const QString &path);
+    void refreshRecent();
 
 private:
     void onThumbnailReady(const QString &path);
     bool m_thumbnails = true;
-    QSet<QString> m_recent;
+    int m_recentMinutes = RoxRecent::defaultMinutes;
+    QHash<QString, qint64> m_recent;
 };
 
 /* Classic ROX sort keys. Directories are always listed first. */

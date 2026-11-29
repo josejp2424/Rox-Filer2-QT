@@ -55,6 +55,7 @@ public:
     void goForward();
     void goUp();
     void refresh();
+    void refreshRecent();
     void setFilterText(const QString &text);
     void setIconMode(bool icons);
     void focusFiles();

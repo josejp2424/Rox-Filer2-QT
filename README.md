@@ -1,4 +1,6 @@
-# Rox-Filer2-QT 1.0.16
+# Rox-Filer2-QT 1.0.18
+
+For Luvarek desktop integration, use Luvarek 0.1.3 or later. Desktop entry icons are resolved by name from the active icon theme, hicolor and XDG/Flatpak icon paths.
 
 <p align="center">
   <img src="qt/data/rox-filer2-qt.svg" alt="Rox-Filer2-QT" width="180">
@@ -13,6 +15,12 @@
 It is designed for **Essora, SonicDE, KDE Plasma** and other Linux desktops. It can be compiled using the distribution's Qt6 development packages; Essora's custom Qt installation is **not required**.
 
 This is a **Qt6-only application with one modern interface**. It is not a GTK-to-Qt theme conversion, and it does not replace an existing ROX-Filer GTK installation.
+
+## Appearance
+
+Native Qt6 styles such as Breeze and Kvantum remain in control when selected by the desktop. When Qt itself resolves a generic style (such as Windows or Fusion), Rox-Filer2-QT provides slim, rounded scrollbars drawn using the active Qt palette. LUVAREK (including `luvarek-external`) uses the same rounded scrollbars without replacing its application style. The same fallback is used for administrative windows. Explicit application stylesheets are not overridden.
+
+Recently created, copied, renamed or modified files and folders are shown in **bold** for five minutes by default, including files created by other applications. The duration can be changed or disabled in Options → Appearance → Recent files in bold (minutes). Linux modification and metadata-change timestamps are used; the bold indication also works when a folder is reopened and on the native Qt desktop. Administrative sessions keep separate preferences.
 
 ## Command line
 
@@ -97,9 +105,11 @@ advanced prompts currently fall back to English pending review.
 
 ### Administrative access and appearance
 
-Normal windows and the desktop use the user’s GTK3 platform theme when `qt6-gtk-platformtheme` is installed. Set `ROX_QT_KEEP_PLATFORMTHEME=1` to opt out.
+Normal windows and the desktop prioritize the active Qt6 session style, palette and icons. LUVAREK is preferred in its own session; SonicDE, KDE Plasma and LXQt retain their native integration. In lightweight sessions without a native style, configured qt6ct is preferred, followed by the optional GTK3 platform plugin. ROX never explicitly selects Fusion as a fallback; if no integration is found Qt chooses its own default.
 
-A dedicated **`roxfiler-qt-root`** launcher opens an administrative file-manager window using the configured authorization mechanism. It carries over a validated snapshot of the user's Qt palette, font, style and icon theme, while keeping root's own permissions and configuration separate.
+A dedicated **`roxfiler-qt-root`** launcher opens an administrative file-manager window using the configured authorization mechanism. It carries over a validated snapshot of the user's Qt palette, font, style and icon theme, while keeping root's own permissions and configuration separate. Administrative instances reuse a process only when the authenticated caller, inherited theme snapshot, platform theme and style override match. If the exact style depends on private user configuration or cannot be recreated safely, root keeps the resolved system style with the inherited palette; no user-owned plugin or stylesheet is loaded. Exact visual parity depends on the installed Qt runtime and theme.
+
+Generic Qt6 styles and LUVAREK use slim, palette-aware rounded scrollbars with native mouse, wheel and keyboard handling. Breeze and Kvantum retain their own scrollbars.
 
 ### Languages
 
@@ -200,7 +210,7 @@ protects against two Qt desktop instances using a per-user session lock.
 
 Rox-Filer2-QT is a usable, separately developed Qt frontend, not a promise of exact GTK3 feature parity:
 
-- **Android MTP, camera PTP and Apple/iOS integration** are not yet fully implemented in the Qt interface. Installing their optional libraries does not automatically enable those workflows.
+- **Portable devices** (Android/MTP, PTP cameras, iPhone/iPad) work as in Rox-Filer2 GTK3: they appear under *Portable Devices* in the Devices list, on the Qt desktop and in the SonicDE drive helper, and are mounted with the runtime helpers `simple-mtpfs` or `jmtpfs`, `gphoto2` + `gphotofs`, and `idevice_id` + `ifuse`. No GVfs and no mobile development library is used; a missing helper only hides that kind of device. An iPhone must be unlocked and trusted (paired) first; an Android phone must be in *File transfer* mode. Addressed MTP devices can be selected individually with `jmtpfs`; older helpers and PTP retain their existing limitations. USB hotplug notifications trigger a background refresh, with polling as a fallback. Copy/move and eject operations coordinate across ROX processes of the same effective user; the mount table is checked before reporting a successful eject. Only empty mount directories created by the current process are cleaned up. Existing directories are not reused automatically.
 - **Native desktop** requires X11/XLibre and `libX11` development headers
   at build time. The file browser still builds without X11, but full
   `--desktop` is unavailable. No Wayland desktop layer is implemented.

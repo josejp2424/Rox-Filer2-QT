@@ -81,6 +81,9 @@ private:
     void openDevice(const QString &device, const QString &mountPoint);
     void mountDevice(const QString &device, bool openAfterMount = true);
     void unmountDevice(const QString &device);
+    void openPortable(const QString &key);
+    void unmountPortable(const QString &key);
+    void addPortableRows();
     void connectSmb();
     void disconnectSmb();
     void showSharedFolders();
@@ -95,6 +98,7 @@ private:
     QSplitter *m_rootSplitter = nullptr;
     QListWidget *m_places = nullptr;
     QString m_imageSnapshot;
+    QString m_portableSnapshot;
     QTabWidget *m_tabs = nullptr;
     PathBar *m_pathBar = nullptr;
     QLineEdit *m_filter = nullptr;

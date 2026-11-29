@@ -773,6 +773,14 @@ Destination: %2</source>
     <context>
         <name>MainWindow</name>
         <message>
+            <source>Recent files in bold (minutes):</source>
+            <translation>最近的文件以粗体显示（分钟）：</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>已禁用</translation>
+        </message>
+        <message>
             <source>Preview video when the pointer rests on a file (requires mpv)</source>
             <translation>指针停留在文件上时预览视频（需要 mpv）</translation>
         </message>
@@ -2593,6 +2601,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>Running as user &apos;%1&apos;</source>
             <translation>执行用户为“%1”</translation>
+        </message>
+    </context>
+    <context>
+        <name>PortableDevices</name>
+        <message>
+            <source>Portable Devices</source>
+            <translation>便携设备</translation>
+        </message>
+        <message>
+            <source>MTP device</source>
+            <translation>MTP 设备</translation>
+        </message>
+        <message>
+            <source>iPhone / iPad</source>
+            <translation>iPhone / iPad</translation>
+        </message>
+        <message>
+            <source>Android / MTP</source>
+            <translation>Android / MTP</translation>
+        </message>
+        <message>
+            <source>Camera (PTP)</source>
+            <translation>相机 (PTP)</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>媒体</translation>
+        </message>
+        <message>
+            <source>Could not mount &apos;%1&apos;.</source>
+            <translation>无法挂载“%1”。</translation>
+        </message>
+        <message>
+            <source>Could not unmount &apos;%1&apos;.</source>
+            <translation>无法卸载“%1”。</translation>
+        </message>
+        <message>
+            <source>Required program &apos;%1&apos; was not found.</source>
+            <translation>未找到所需程序“%1”。</translation>
+        </message>
+        <message>
+            <source>The operation timed out.</source>
+            <translation>操作超时。</translation>
+        </message>
+        <message>
+            <source>The device is busy. Try again when the operation finishes.</source>
+            <translation>设备正忙。请在操作完成后重试。</translation>
         </message>
     </context>
 </TS>

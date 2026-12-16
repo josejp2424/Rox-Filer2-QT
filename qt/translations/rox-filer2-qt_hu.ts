@@ -1502,6 +1502,38 @@ Cél: %2</translation>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>SonicDE módban az ikonok külön folyamatban futnak. A teljes Qt6 asztalhoz kapcsolja ki ezt a módot, majd indítsa a rox-filer2-qt --desktop parancsot a Fluxbox2-Qt alatt. Csak X11/XLibre.</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>Kompakt elrendezés</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>Menü</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>%1 elem · %2 szabad</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>Ablakelrendezés:</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>Klasszikus</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>Kompakt</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>Kompakt: egyetlen eszköztár, a menük a ☰ gomb alatt, a hely és az elemek száma az ablak alján. A jelenlegi téma színeit használja. A Nézet → Kompakt elrendezés menüből is elérhető.</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>Elemek számlálása…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2650,6 +2682,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>Az eszköz foglalt. Próbálja újra a művelet befejezése után.</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>Visszavonás</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>Másolás visszavonása</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>Áthelyezés visszavonása</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>Kukába helyezés visszavonása</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>Átnevezés visszavonása</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>Új mappa visszavonása</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>Új fájl visszavonása</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>Hivatkozás visszavonása</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>Ezek az elemek a művelet után megváltoztak, ezért változatlanul maradtak:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>Nem sikerült visszavonni:
+%1</translation>
         </message>
     </context>
 </TS>

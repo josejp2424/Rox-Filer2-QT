@@ -1502,6 +1502,38 @@ Destino: %2</translation>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>No modo SonicDE, os ícones são executados em um processo separado. Para a área de trabalho Qt6 completa, desative este modo e inicie rox-filer2-qt --desktop no Fluxbox2-Qt. Somente X11/XLibre.</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>Disposição compacta</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>Menu</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>%1 itens · %2 livres</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>Disposição da janela:</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>Clássica</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>Compacta</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>Compacta: uma única barra de ferramentas, os menus no botão ☰, a localização e o número de itens no rodapé da janela. Usa as cores do tema atual. Também disponível em Ver → Disposição compacta.</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>Contando itens…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2650,6 +2682,53 @@ Total: %3 (%4 bytes)</translation>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>O dispositivo está ocupado. Tente novamente quando a operação terminar.</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>Desfazer</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>Desfazer cópia</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>Desfazer movimentação</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>Desfazer envio para a lixeira</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>Desfazer renomeação</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>Desfazer nova pasta</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>Desfazer novo arquivo</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>Desfazer ligação</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>Estes itens mudaram depois da operação e foram deixados como estão:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>Não foi possível desfazer:
+%1</translation>
         </message>
     </context>
 </TS>

@@ -1,5 +1,6 @@
 #include "pathbar.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QHBoxLayout>
 #include <QLineEdit>
@@ -58,6 +59,14 @@ void PathBar::setBreadcrumbMode(bool enabled)
     }
 }
 
+void PathBar::setCompact(bool compact)
+{
+    if (m_compact == compact)
+        return;
+    m_compact = compact;
+    rebuildBreadcrumbs();
+}
+
 void PathBar::beginEdit()
 {
     m_editor->setText(m_path);
@@ -80,6 +89,60 @@ void PathBar::rebuildBreadcrumbs()
         if (item->widget())
             item->widget()->deleteLater();
         delete item;
+    }
+
+    if (m_compact) {
+        struct Crumb { QString label; QString path; };
+        QList<Crumb> crumbs;
+        const QString home = QDir::cleanPath(QDir::homePath());
+        QString base;
+        if (home != QDir::rootPath() &&
+            (m_path == home || m_path.startsWith(home + QLatin1Char('/')))) {
+            crumbs.append({QCoreApplication::translate("MainWindow", "Home"), home});
+            base = home;
+        } else {
+            crumbs.append({QStringLiteral("/"), QDir::rootPath()});
+            base = QDir::rootPath();
+        }
+        const QString relative = QDir(base).relativeFilePath(m_path);
+        if (!m_path.isEmpty() && relative != QStringLiteral(".")) {
+            QString current = base;
+            for (const QString &part : relative.split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
+                current = QDir(current).filePath(part);
+                crumbs.append({part, current});
+            }
+        }
+        // First crumb, "…" (the hidden ancestors) and the last three folders.
+        constexpr int tail = 3;
+        if (crumbs.size() > tail + 2) {
+            const Crumb hidden{QStringLiteral("…"), crumbs.at(crumbs.size() - tail - 1).path};
+            QList<Crumb> shortened;
+            shortened.append(crumbs.first());
+            shortened.append(hidden);
+            for (int i = crumbs.size() - tail; i < crumbs.size(); ++i)
+                shortened.append(crumbs.at(i));
+            crumbs = shortened;
+        }
+        for (int i = 0; i < crumbs.size(); ++i) {
+            if (i > 0) {
+                auto *separator = new QToolButton(m_crumbWidget);
+                separator->setText(QStringLiteral("›"));
+                separator->setAutoRaise(true);
+                separator->setEnabled(false);
+                separator->setFocusPolicy(Qt::NoFocus);
+                m_crumbLayout->addWidget(separator);
+            }
+            auto *button = new QToolButton(m_crumbWidget);
+            button->setText(crumbs.at(i).label);
+            button->setAutoRaise(true);
+            button->setFocusPolicy(Qt::NoFocus);
+            button->setToolTip(crumbs.at(i).path);
+            const QString target = crumbs.at(i).path;
+            connect(button, &QToolButton::clicked, this, [this, target] { emit pathActivated(target); });
+            m_crumbLayout->addWidget(button);
+        }
+        m_crumbLayout->addStretch(1);
+        return;
     }
 
     QString current = QDir::rootPath();

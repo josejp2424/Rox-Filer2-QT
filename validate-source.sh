@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-bash -n build.sh build-void.sh package-deb.sh dependencies.sh qt/data/roxfiler-qt-root qt/data/qt-polkit-session qt/data/rox-qt
+for script in build.sh build-void.sh package-deb.sh dependencies.sh validate-source.sh tools/diagnose-images.sh qt/data/roxfiler-qt-root qt/data/qt-polkit-session qt/data/rox-qt; do
+    bash -n "$script"
+done
 python3 - <<'PY'
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -11,6 +13,11 @@ changelog = Path('CHANGELOG.md').read_text(encoding='utf-8')
 assert '## Rox-Filer2-QT 1.0.16' in changelog and 'from 1.0.7 through 1.0.16' in changelog, 'consolidated release changelog missing'
 assert '## Rox-Filer2-QT 1.0.17' in changelog, 'new release missing'
 assert '## Rox-Filer2-QT 1.0.18' in changelog, 'new release missing'
+assert '## Rox-Filer2-QT 1.0.19' not in changelog, 'internal version must be consolidated'
+assert Path('screenshot/compacta.webp').is_file(), 'compact layout screenshot missing'
+for readme in ('README.md', 'README-ES.md'):
+    assert 'screenshot/compacta.webp' in Path(readme).read_text(encoding='utf-8'), 'screenshot link missing: '+readme
+assert '## Rox-Filer2-QT 1.0.20' in changelog, 'new release missing'
 assert Path('build-void.sh').exists() and Path('.gitignore').exists(), 'GitHub/Void support missing'
 assert len(list((r/'translations').glob('rox-filer2-qt_*.ts'))) == 11, 'translation count'
 for f in (r/'translations').glob('*.ts'):ET.parse(f)
@@ -27,7 +34,7 @@ s=(r/'src/qt_drives.cpp').read_text()
 assert 'm_force' in s and 'DesktopDriveController controller(force)' in s
 s=(r/'CMakeLists.txt').read_text()
 assert 'find_package(Qt6 6.4 REQUIRED' in s
-assert 'VERSION 1.0.18' in s
+assert 'VERSION 1.0.20' in s
 assert 'src/portabledevices.cpp src/portabledevices.h' in s and 'tests/test_portable.cpp' in s
 assert 'src/rootpalette.h' in s
 assert 'src/desktopshell.cpp src/desktopshell.h' in s
@@ -186,6 +193,33 @@ assert 'RoxRecent::fileIsRecent' in shell and 'RoxRecentRole' in shell
 assert 'external-download.txt' in (r/'tests/test_clicks.cpp').read_text()
 for ts in (r/'translations').glob('*.ts'):
     assert 'Recent files in bold (minutes):' in ts.read_text(encoding='utf-8')
+# 1.0.19: optional compact layout, palette-painted, switchable live.
+cc=(r/'src/compactchrome.cpp').read_text()
+assert 'setStyleSheet' not in cc and 'QPalette::WindowText' in cc and 'currentColor' in cc
+assert 'src/compactchrome.cpp' in cm and cm.count('src/compactchrome.cpp') >= 2
+assert 'ui/layout' in mw and 'void MainWindow::applyLayout()' in mw
+assert 'addAction(m_compactMenu->menuAction())' in mw, 'shortcuts must survive the hidden menu bar'
+assert 'roxCompactToolbar' in (r/'tests/test_mainwindow.cpp').read_text()
+for ts in (r/'translations').glob('*.ts'):
+    t=ts.read_text(encoding='utf-8')
+    for msg in ('Compact Layout', 'Window layout:', '%1 items · %2 free'):
+        assert f'<source>{msg}</source>' in t, (ts.name, msg)
+# 1.0.20: undo with identity checks; no lsblk or folder count on the GUI thread.
+undo=(r/'src/fileundo.cpp').read_text()
+assert 'sameObject' in undo and 'st_ino' in (r/'src/fileundo.cpp').read_text()
+assert 'FileOps::moveToTrash(copies, false)' in undo, 'undoing a copy must use the Trash'
+assert 'FileJob::runTracked' in undo, 'moving back between devices keeps the flushed progress'
+assert 'FileUndo::instance()->record' in fileops and 'FileUndo::instance()->record' in filepane
+assert 'waitForFinished(2500)' not in mw, 'lsblk must not block the window'
+assert 'void MainWindow::requestDeviceScan()' in mw and 'std::thread(' in mw
+assert 'dir.entryList(QDir::NoDotAndDotDot | QDir::AllEntries' not in mw
+assert cm.count('src/fileundo.cpp') >= 6 and 'file_undo' in cm
+# The copy itself is unchanged: synced progress, flush before finishing.
+assert 'sync_file_range' in tp and 'syncfs' in tp and 'm_tracker->commandsFinished()' in fileops
+for ts in (r/'translations').glob('*.ts'):
+    t=ts.read_text(encoding='utf-8')
+    assert '<name>FileUndo</name>' in t and '<source>Undo Move to Trash</source>' in t, ts.name
+    assert '<source>Counting items…</source>' in t, ts.name
 print('PASS: Qt-only source, 11 TS catalogs, Polkit XML, resources, desktop mode, Qt portability')
 PY
 for src in qt/src/rox_qt_mount_helper.c qt/src/rox_qt_root_launcher.c qt/src/rox_qt_smb_helper.c; do

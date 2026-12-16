@@ -12,6 +12,8 @@
 #include "imagemounter.h"
 #include "portabledevices.h"
 #include "deviceoperationguard.h"
+#include "compactchrome.h"
+#include "fileundo.h"
 
 #include <QAction>
 #include <QAbstractItemView>
@@ -77,6 +79,11 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QMouseEvent>
+#include <QAbstractScrollArea>
+#include <QPainterPath>
+#include <QSignalBlocker>
+#include <dirent.h>
+#include <thread>
 #include <QHelpEvent>
 #include <QToolTip>
 #include <QPainter>
@@ -103,9 +110,14 @@ enum PlaceRoles {
 constexpr int kEjectSize = 16;
 constexpr int kEjectMargin = 6;
 
-QRect ejectRect(const QRect &row)
+// The compact layout draws rows as inset "pills"; the eject icon moves in
+// with them so painting and hit-testing stay identical.
+constexpr int kCompactInset = 8;
+
+QRect ejectRect(const QRect &row, bool compact = false)
 {
-    return QRect(row.right() - kEjectMargin - kEjectSize + 1, row.center().y() - kEjectSize / 2 + 1,
+    const int right = row.right() - (compact ? kCompactInset : 0);
+    return QRect(right - kEjectMargin - kEjectSize + 1, row.center().y() - kEjectSize / 2 + 1,
                  kEjectSize, kEjectSize);
 }
 
@@ -121,8 +133,82 @@ class PlacesDelegate final : public QStyledItemDelegate
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
 
+    static bool compact(const QStyleOptionViewItem &option)
+    {
+        return option.widget && option.widget->property("roxCompact").toBool();
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        if (!compact(option))
+            return QStyledItemDelegate::sizeHint(option, index);
+        const bool header = !(index.flags() & Qt::ItemIsEnabled);
+        if (header)
+            return QSize(0, index.row() == 0 ? 8 : 28);
+        return QSize(0, 32);
+    }
+
+    // Compact layout: full-width "pill" rows painted from the palette
+    // (Highlight for the current place, a faint Highlight wash on hover) and
+    // discreet section headers; the first header ("Places") is only a gap.
+    void paintCompact(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
+    {
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+        const QPalette &pal = opt.palette;
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        const bool header = !(index.flags() & Qt::ItemIsEnabled);
+        if (header) {
+            if (index.row() != 0) {
+                QFont f = opt.font;
+                f.setBold(false);
+                f.setWeight(QFont::DemiBold);
+                f.setPointSizeF(qMax(6.0, f.pointSizeF() * 0.86));
+                painter->setFont(f);
+                QColor c = pal.color(QPalette::WindowText);
+                c.setAlphaF(0.5);
+                painter->setPen(c);
+                const QRect r = opt.rect.adjusted(18, 0, -10, -4);
+                painter->drawText(r, Qt::AlignLeft | Qt::AlignBottom,
+                                  QFontMetrics(f).elidedText(opt.text, Qt::ElideRight, r.width()));
+            }
+            painter->restore();
+            return;
+        }
+        const QRectF pill = QRectF(opt.rect).adjusted(kCompactInset, 1.5, -kCompactInset, -1.5);
+        const bool selected = opt.state & QStyle::State_Selected;
+        const bool hover = opt.state & QStyle::State_MouseOver;
+        if (selected || hover) {
+            QColor fill = pal.color(QPalette::Highlight);
+            if (!selected) fill.setAlphaF(0.13);
+            QPainterPath path;
+            path.addRoundedRect(pill, 7, 7);
+            painter->fillPath(path, fill);
+        }
+        const int iconSide = 18;
+        const QRect iconRect(int(pill.left()) + 9, opt.rect.center().y() - iconSide / 2 + 1, iconSide, iconSide);
+        opt.icon.paint(painter, iconRect, Qt::AlignCenter, QIcon::Normal);
+        const bool eject = index.data(EjectRole).toBool();
+        const int textLeft = iconRect.right() + 9;
+        const int textRight = int(pill.right()) - (eject ? kEjectSize + kEjectMargin + 2 : 8);
+        const QRect textRect(textLeft, opt.rect.top(), qMax(0, textRight - textLeft), opt.rect.height());
+        painter->setFont(opt.font);
+        painter->setPen(pal.color(selected ? QPalette::HighlightedText : QPalette::WindowText));
+        painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter,
+                          opt.fontMetrics.elidedText(opt.text, Qt::ElideRight, textRect.width()));
+        if (eject)
+            ejectIcon().paint(painter, ejectRect(opt.rect, true), Qt::AlignCenter,
+                              selected ? QIcon::Selected : QIcon::Normal);
+        painter->restore();
+    }
+
     void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
     {
+        if (compact(option)) {
+            paintCompact(painter, option, index);
+            return;
+        }
         if (!index.data(EjectRole).toBool()) {
             QStyledItemDelegate::paint(painter, option, index);
             return;
@@ -145,7 +231,7 @@ public:
                    const QModelIndex &index) override
     {
         if (event && view && index.data(EjectRole).toBool() &&
-            ejectRect(option.rect).contains(event->pos())) {
+            ejectRect(option.rect, compact(option)).contains(event->pos())) {
             QToolTip::showText(event->globalPos(),
                                index.data(ImagePathRole).toString().isEmpty()
                                    ? QCoreApplication::translate("MainWindow", "Unmount")
@@ -257,6 +343,7 @@ MainWindow::MainWindow(const QStringList &initialPaths, QWidget *parent)
     resize(1040, 680);
     setMinimumSize(760, 480);
 
+    m_compact = compactLayoutSetting();
     buildActions();
     buildUi();
     // rox -u (GTK3 show_user_message): "Running as user 'x'" in every window.
@@ -314,6 +401,7 @@ MainWindow::MainWindow(const QStringList &initialPaths, QWidget *parent)
     m_previewToggle->setChecked(settings.value(QStringLiteral("ui/preview"), false).toBool());
     m_preview->setVisible(m_previewToggle->isChecked());
     m_pathBar->setBreadcrumbMode(settings.value(QStringLiteral("ui/breadcrumbs"), true).toBool());
+    applyLayout();
 
     syncUiFromCurrentPage();
     // The file view, not the toolbar or Places list, receives normal typing.
@@ -356,6 +444,14 @@ void MainWindow::buildActions()
     m_sidebarToggle->setCheckable(true);
     m_sidebarToggle->setChecked(true);
     m_terminal = new QAction(QIcon::fromTheme(QStringLiteral("utilities-terminal")), tr("Terminal Here"), this);
+    m_undo = new QAction(QIcon::fromTheme(QStringLiteral("edit-undo")), FileUndo::instance()->undoText(), this);
+    m_undo->setShortcut(QKeySequence::Undo);
+    m_undo->setEnabled(FileUndo::instance()->canUndo());
+    connect(m_undo, &QAction::triggered, this, [this] { FileUndo::instance()->undo(this); });
+    connect(FileUndo::instance(), &FileUndo::changed, this, [this] {
+        m_undo->setText(FileUndo::instance()->undoText());
+        m_undo->setEnabled(FileUndo::instance()->canUndo());
+    });
 
     m_newTab->setShortcut(QKeySequence::AddTab);
     m_closeTab->setShortcut(QKeySequence::Close);
@@ -379,6 +475,7 @@ void MainWindow::buildActions()
 void MainWindow::buildUi()
 {
     auto *toolbar = addToolBar(tr("Navigation"));
+    m_navToolbar = toolbar;
     toolbar->setObjectName(QStringLiteral("navigationToolbar"));
     toolbar->setMovable(false);
     toolbar->addAction(m_back);
@@ -399,6 +496,7 @@ void MainWindow::buildUi()
     toolbar->addAction(m_previewToggle);
 
     auto *filterBar = addToolBar(tr("Filter"));
+    m_filterToolbar = filterBar;
     filterBar->setObjectName(QStringLiteral("filterToolbar"));
     filterBar->setMovable(false);
     auto *filterLabel = new QLabel(tr("Filter:"), filterBar);
@@ -420,7 +518,13 @@ void MainWindow::buildUi()
     m_places->setItemDelegate(new PlacesDelegate(m_places));
     m_places->setMouseTracking(true);
 
-    m_tabs = new QTabWidget(m_rootSplitter);
+    // Content column: [compact toolbar] tabs [compact footer]. In the classic
+    // layout the compact parts are hidden and it looks exactly as before.
+    m_content = new QWidget(m_rootSplitter);
+    auto *contentColumn = new QVBoxLayout(m_content);
+    contentColumn->setContentsMargins(0, 0, 0, 0);
+    contentColumn->setSpacing(0);
+    m_tabs = new QTabWidget(m_content);
     m_tabs->setTabsClosable(true);
     m_tabs->setMovable(true);
     m_tabs->setDocumentMode(true);
@@ -447,8 +551,15 @@ void MainWindow::buildUi()
     m_preview->setMaximumWidth(340);
     m_preview->hide();
 
+    buildCompactChrome();
+    contentColumn->addWidget(m_compactBar);
+    contentColumn->addWidget(m_compactBarLine);
+    contentColumn->addWidget(m_tabs, 1);
+    contentColumn->addWidget(m_compactFooterLine);
+    contentColumn->addWidget(m_compactFooter);
+
     m_rootSplitter->addWidget(m_places);
-    m_rootSplitter->addWidget(m_tabs);
+    m_rootSplitter->addWidget(m_content);
     m_rootSplitter->addWidget(m_preview);
     m_rootSplitter->setStretchFactor(0, 0);
     m_rootSplitter->setStretchFactor(1, 1);
@@ -460,20 +571,17 @@ void MainWindow::buildUi()
     auto *editLocation = new QAction(tr("Edit Location"), this);
     editLocation->setShortcut(QKeySequence(Qt::Key_F6));
     addAction(editLocation);
-    connect(editLocation, &QAction::triggered, m_pathBar, &PathBar::beginEdit);
+    connect(editLocation, &QAction::triggered, this, [this] { activePathBar()->beginEdit(); });
 
     auto *focusLocation = new QAction(this);
     focusLocation->setShortcut(QKeySequence(QStringLiteral("Ctrl+L")));
     addAction(focusLocation);
-    connect(focusLocation, &QAction::triggered, m_pathBar, &PathBar::beginEdit);
+    connect(focusLocation, &QAction::triggered, this, [this] { activePathBar()->beginEdit(); });
 
     auto *focusFilter = new QAction(this);
     focusFilter->setShortcut(QKeySequence::Find);
     addAction(focusFilter);
-    connect(focusFilter, &QAction::triggered, m_filter, [this] {
-        m_filter->setFocus(Qt::ShortcutFocusReason);
-        m_filter->selectAll();
-    });
+    connect(focusFilter, &QAction::triggered, this, &MainWindow::focusFilterField);
 
     connect(m_pathBar, &PathBar::pathActivated, this,
             [this](const QString &path) { if (currentPage()) currentPage()->navigateActive(path); });
@@ -482,7 +590,11 @@ void MainWindow::buildUi()
     connect(m_previewToggle, &QAction::toggled, m_preview, &QWidget::setVisible);
     connect(m_sidebarToggle, &QAction::toggled, m_places, &QWidget::setVisible);
     connect(m_tabs, &QTabWidget::tabCloseRequested, this, &MainWindow::closeTab);
-    connect(m_tabs, &QTabWidget::currentChanged, this, [this] { m_filter->clear(); syncUiFromCurrentPage(); });
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
+        m_filter->clear();
+        if (m_compactFilter) m_compactFilter->clear();
+        syncUiFromCurrentPage();
+    });
     connect(m_places, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
         if (!item->data(PortableRole).toString().isEmpty()) {
             if (QGuiApplication::mouseButtons() == Qt::NoButton)
@@ -515,7 +627,7 @@ void MainWindow::buildUi()
 
     statusBar()->showMessage(tr("Ready"));
     connect(HoverPreview::instance(), &HoverPreview::message, this,
-            [this](const QString &text) { statusBar()->showMessage(text, 6000); });
+            [this](const QString &text) { showStatus(text, 6000); });
 }
 
 void MainWindow::buildMenus()
@@ -541,6 +653,8 @@ void MainWindow::buildMenus()
     connect(closeWindow, &QAction::triggered, this, &QWidget::close);
 
     auto *editMenu = menuBar()->addMenu(tr("Edit"));
+    editMenu->addAction(m_undo);
+    editMenu->addSeparator();
     QAction *selectAll = editMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-select-all")), tr("Select All"));
     selectAll->setShortcut(QKeySequence::SelectAll);
     selectAll->setShortcutContext(Qt::WindowShortcut);
@@ -646,20 +760,16 @@ void MainWindow::buildMenus()
     viewMenu->addAction(m_split);
     QAction *quickFilter = viewMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-find")), tr("Quick Filter (Ctrl+I)"));
     quickFilter->setShortcut(QKeySequence(QStringLiteral("Ctrl+I")));
-    connect(quickFilter, &QAction::triggered, m_filter, [this] {
-        m_filter->setFocus(Qt::ShortcutFocusReason);
-        m_filter->selectAll();
-    });
+    connect(quickFilter, &QAction::triggered, this, &MainWindow::focusFilterField);
     viewMenu->addSeparator();
     viewMenu->addAction(m_icons);
     viewMenu->addAction(m_details);
     viewMenu->addSeparator();
     viewMenu->addAction(m_refresh);
     QAction *search = viewMenu->addAction(QIcon::fromTheme(QStringLiteral("system-search")), tr("Search"));
-    connect(search, &QAction::triggered, m_filter, [this] {
-        m_filter->setFocus(Qt::ShortcutFocusReason);
-        m_filter->selectAll();
-    });
+    connect(search, &QAction::triggered, this, &MainWindow::focusFilterField);
+    viewMenu->addSeparator();
+    viewMenu->addAction(m_compactToggle);
 
     auto *goMenu = menuBar()->addMenu(tr("Go"));
     goMenu->addAction(m_back);
@@ -684,6 +794,7 @@ void MainWindow::buildMenus()
     QAction *about = helpMenu->addAction(QIcon::fromTheme(QStringLiteral("help-about")), tr("About"));
     connect(helpFiles, &QAction::triggered, this, &MainWindow::showHelp);
     connect(about, &QAction::triggered, this, &MainWindow::showAbout);
+    rebuildCompactMenu();
 }
 
 void MainWindow::buildPlaces()
@@ -691,13 +802,21 @@ void MainWindow::buildPlaces()
     m_places->clear();
     addHeader(m_places, tr("Places"));
     addPlace(m_places, tr("Home"), QStringLiteral("user-home"), QDir::homePath());
-    addPlace(m_places, tr("Desktop"), QStringLiteral("user-desktop"), QStandardPaths::writableLocation(QStandardPaths::DesktopLocation));
-    addPlace(m_places, tr("Documents"), QStringLiteral("folder-documents"), QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
-    addPlace(m_places, tr("Downloads"), QStringLiteral("folder-download"), QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
-    addPlace(m_places, tr("Music"), QStringLiteral("folder-music"), QStandardPaths::writableLocation(QStandardPaths::MusicLocation));
-    addPlace(m_places, tr("Pictures"), QStringLiteral("folder-pictures"), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
-    addPlace(m_places, tr("Videos"), QStringLiteral("folder-videos"), QStandardPaths::writableLocation(QStandardPaths::MoviesLocation));
-    addPlace(m_places, tr("Templates"), QStringLiteral("folder-templates"), QStandardPaths::writableLocation(QStandardPaths::TemplatesLocation));
+    // The compact layout lists only the XDG folders that actually exist.
+    auto addXdg = [this](const QString &text, const QString &iconName, QStandardPaths::StandardLocation location) {
+        const QString path = QStandardPaths::writableLocation(location);
+        if (m_compact && (path.isEmpty() || !QFileInfo(path).isDir() ||
+                          QDir::cleanPath(path) == QDir::cleanPath(QDir::homePath())))
+            return;
+        addPlace(m_places, text, iconName, path);
+    };
+    addXdg(tr("Desktop"), QStringLiteral("user-desktop"), QStandardPaths::DesktopLocation);
+    addXdg(tr("Documents"), QStringLiteral("folder-documents"), QStandardPaths::DocumentsLocation);
+    addXdg(tr("Downloads"), QStringLiteral("folder-download"), QStandardPaths::DownloadLocation);
+    addXdg(tr("Music"), QStringLiteral("folder-music"), QStandardPaths::MusicLocation);
+    addXdg(tr("Pictures"), QStringLiteral("folder-pictures"), QStandardPaths::PicturesLocation);
+    addXdg(tr("Videos"), QStringLiteral("folder-videos"), QStandardPaths::MoviesLocation);
+    addXdg(tr("Templates"), QStringLiteral("folder-templates"), QStandardPaths::TemplatesLocation);
 
     const QString trashFiles = QDir::homePath() + QStringLiteral("/.local/share/Trash/files");
     if (QFileInfo::exists(trashFiles))
@@ -720,52 +839,112 @@ void MainWindow::buildPlaces()
     addPlace(m_places, tr("Filesystem"), QStringLiteral("drive-harddisk"), QDir::rootPath());
     rebuildDevices();
     m_imageSnapshot = ImageMounter::signature(ImageMounter::managedMounts());
+    syncPlacesSelection();
 }
 
-QList<MainWindow::DeviceInfo> MainWindow::enumerateBlockDevices() const
+QList<MainWindow::DeviceInfo> MainWindow::parseLsblk(const QByteArray &json)
 {
     QList<DeviceInfo> result;
-    const QString lsblk = QStandardPaths::findExecutable(QStringLiteral("lsblk"));
-    if (!lsblk.isEmpty()) {
-        QProcess p;
-        p.start(lsblk, {QStringLiteral("-J"), QStringLiteral("-b"),
-                        QStringLiteral("-o"),
-                        QStringLiteral("PATH,LABEL,TYPE,FSTYPE,MOUNTPOINT,RM,HOTPLUG,SIZE,MODEL")});
-        if (p.waitForFinished(2500) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) {
-            const QJsonDocument doc = QJsonDocument::fromJson(p.readAllStandardOutput());
-            const QJsonArray roots = doc.object().value(QStringLiteral("blockdevices")).toArray();
-            std::function<void(const QJsonArray &)> walk = [&](const QJsonArray &array) {
-                for (const QJsonValue &value : array) {
-                    const QJsonObject o = value.toObject();
-                    DeviceInfo d;
-                    d.device = o.value(QStringLiteral("path")).toString();
-                    d.label = o.value(QStringLiteral("label")).toString();
-                    d.type = o.value(QStringLiteral("type")).toString();
-                    d.fsType = o.value(QStringLiteral("fstype")).toString();
-                    d.mountPoint = o.value(QStringLiteral("mountpoint")).toString();
-                    d.model = o.value(QStringLiteral("model")).toString().trimmed();
-                    d.size = o.value(QStringLiteral("size")).toVariant().toLongLong();
-                    d.removable = o.value(QStringLiteral("rm")).toVariant().toBool() ||
-                                  o.value(QStringLiteral("hotplug")).toVariant().toBool();
+    const QJsonDocument doc = QJsonDocument::fromJson(json);
+    const QJsonArray roots = doc.object().value(QStringLiteral("blockdevices")).toArray();
+    const QRegularExpression loop(QStringLiteral("^/dev/loop[0-9]+(?:p[0-9]+)?$"));
+    std::function<void(const QJsonArray &)> walk = [&](const QJsonArray &array) {
+        for (const QJsonValue &value : array) {
+            const QJsonObject o = value.toObject();
+            DeviceInfo d;
+            d.device = o.value(QStringLiteral("path")).toString();
+            d.label = o.value(QStringLiteral("label")).toString();
+            d.type = o.value(QStringLiteral("type")).toString();
+            d.fsType = o.value(QStringLiteral("fstype")).toString();
+            d.mountPoint = o.value(QStringLiteral("mountpoint")).toString();
+            d.model = o.value(QStringLiteral("model")).toString().trimmed();
+            d.size = o.value(QStringLiteral("size")).toVariant().toLongLong();
+            d.removable = o.value(QStringLiteral("rm")).toVariant().toBool() ||
+                          o.value(QStringLiteral("hotplug")).toVariant().toBool();
 
-                    const bool usefulType = d.type == QStringLiteral("part") ||
-                                            d.type == QStringLiteral("crypt") ||
-                                            d.type.startsWith(QStringLiteral("raid")) ||
-                                            d.type == QStringLiteral("lvm");
-                    const bool filesystemOnDisk = d.type == QStringLiteral("disk") && !d.fsType.isEmpty();
-                    if ((usefulType || filesystemOnDisk) && !d.device.isEmpty() &&
-                        !QRegularExpression(QStringLiteral("^/dev/loop[0-9]+(?:p[0-9]+)?$")).match(d.device).hasMatch() &&
-                        d.fsType != QStringLiteral("swap")) {
-                        result.append(d);
-                    }
-                    walk(o.value(QStringLiteral("children")).toArray());
-                }
-            };
-            walk(roots);
+            const bool usefulType = d.type == QStringLiteral("part") ||
+                                    d.type == QStringLiteral("crypt") ||
+                                    d.type.startsWith(QStringLiteral("raid")) ||
+                                    d.type == QStringLiteral("lvm");
+            const bool filesystemOnDisk = d.type == QStringLiteral("disk") && !d.fsType.isEmpty();
+            if ((usefulType || filesystemOnDisk) && !d.device.isEmpty() &&
+                !loop.match(d.device).hasMatch() && d.fsType != QStringLiteral("swap")) {
+                result.append(d);
+            }
+            walk(o.value(QStringLiteral("children")).toArray());
         }
-    }
+    };
+    walk(roots);
+    return result;
+}
 
-    if (result.isEmpty()) {
+// lsblk used to run here, waiting up to 2.5 s on every Places rebuild,
+// freezing the window. It now runs in the background (requestDeviceScan) and
+// Places is rebuilt only when its answer differs from the previous one.
+void MainWindow::requestDeviceScan()
+{
+    if (m_lsblkProcess) {
+        m_rescanPending = true;
+        return;
+    }
+    const QString lsblk = QStandardPaths::findExecutable(QStringLiteral("lsblk"));
+    if (lsblk.isEmpty()) {
+        if (!m_lsblkKnown) {
+            m_lsblkKnown = true;  // use the mounted-volumes fallback
+            m_rebuildingFromScan = true;
+            buildPlaces();
+            m_rebuildingFromScan = false;
+        }
+        return;
+    }
+    auto *process = new QProcess(this);
+    m_lsblkProcess = process;
+    auto complete = [this, process](const QByteArray &output, bool ok) {
+        if (m_lsblkProcess != process)
+            return;  // already handled (errorOccurred and finished)
+        m_lsblkProcess = nullptr;
+        process->deleteLater();
+        const QList<DeviceInfo> parsed = ok ? parseLsblk(output) : QList<DeviceInfo>();
+        QString signature;
+        for (const DeviceInfo &d : parsed)
+            signature += QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8\n")
+                .arg(d.device, d.label, d.type, d.fsType, d.mountPoint, d.model)
+                .arg(d.size).arg(d.removable);
+        const bool changed = !m_lsblkKnown || signature != m_lsblkSignature;
+        m_lsblkDevices = parsed;
+        m_lsblkSignature = signature;
+        m_lsblkKnown = true;
+        if (changed) {
+            m_rebuildingFromScan = true;
+            buildPlaces();
+            m_rebuildingFromScan = false;
+        }
+        if (m_rescanPending) {
+            m_rescanPending = false;
+            QTimer::singleShot(0, this, &MainWindow::requestDeviceScan);
+        }
+    };
+    connect(process, &QProcess::finished, this, [process, complete](int code, QProcess::ExitStatus status) {
+        complete(process->readAllStandardOutput(), status == QProcess::NormalExit && code == 0);
+    });
+    connect(process, &QProcess::errorOccurred, this, [complete](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            complete(QByteArray(), false);
+    });
+    QTimer::singleShot(5000, process, [process] {
+        if (process->state() != QProcess::NotRunning)
+            process->kill();
+    });
+    process->start(lsblk, {QStringLiteral("-J"), QStringLiteral("-b"), QStringLiteral("-o"),
+                           QStringLiteral("PATH,LABEL,TYPE,FSTYPE,MOUNTPOINT,RM,HOTPLUG,SIZE,MODEL")});
+}
+
+QList<MainWindow::DeviceInfo> MainWindow::currentDevices() const
+{
+    QList<DeviceInfo> result = m_lsblkDevices;
+
+    // Without lsblk (or when it found nothing) list the mounted volumes.
+    if (result.isEmpty() && m_lsblkKnown) {
         for (const QStorageInfo &storage : QStorageInfo::mountedVolumes()) {
             const QString device = QString::fromUtf8(storage.device());
             if (!storage.isValid() || !storage.isReady() || !device.startsWith(QStringLiteral("/dev/")) ||
@@ -811,7 +990,9 @@ QList<MainWindow::DeviceInfo> MainWindow::enumerateBlockDevices() const
 
 void MainWindow::rebuildDevices()
 {
-    const QList<DeviceInfo> devices = enumerateBlockDevices();
+    const QList<DeviceInfo> devices = currentDevices();
+    if (!m_rebuildingFromScan)
+        requestDeviceScan();
     QSettings deviceSettings;
     const bool showInternal = deviceSettings.value(QStringLiteral("devices/showInternal"), true).toBool();
     const bool showRemovable = deviceSettings.value(QStringLiteral("devices/showRemovable"), true).toBool();
@@ -912,7 +1093,7 @@ bool MainWindow::handleEjectClick(QEvent *event)
     const QPoint pos = mouse->position().toPoint();
     QListWidgetItem *item = m_places->itemAt(pos);
     if (!item || !item->data(EjectRole).toBool() ||
-        !ejectRect(m_places->visualItemRect(item)).contains(pos))
+        !ejectRect(m_places->visualItemRect(item), m_compact).contains(pos))
         return false;
     // Press and double-click are swallowed so the row is not selected/opened;
     // the release performs the unmount.
@@ -938,7 +1119,35 @@ bool MainWindow::handleEjectClick(QEvent *event)
 
 QString MainWindow::mountPointForDevice(const QString &device) const
 {
-    for (const DeviceInfo &d : enumerateBlockDevices()) {
+    // Read the kernel's mount table directly (no lsblk, no waiting).
+    auto unescape = [](const QByteArray &field) {
+        QByteArray out;
+        for (int i = 0; i < field.size(); ++i) {
+            if (field.at(i) == '\\' && i + 3 < field.size()) {
+                bool ok = false;
+                const int value = field.mid(i + 1, 3).toInt(&ok, 8);
+                if (ok) { out.append(char(value)); i += 3; continue; }
+            }
+            out.append(field.at(i));
+        }
+        return QFile::decodeName(out);
+    };
+    const QString wanted = QFileInfo(device).canonicalFilePath().isEmpty()
+        ? device : QFileInfo(device).canonicalFilePath();
+    QFile mounts(QStringLiteral("/proc/self/mounts"));
+    if (mounts.open(QIODevice::ReadOnly)) {
+        const QList<QByteArray> lines = mounts.readAll().split('\n');
+        for (const QByteArray &line : lines) {
+            const QList<QByteArray> fields = line.split(' ');
+            if (fields.size() < 2)
+                continue;
+            const QString source = unescape(fields.at(0));
+            const QString canonical = QFileInfo(source).canonicalFilePath();
+            if (source == device || (!canonical.isEmpty() && canonical == wanted))
+                return unescape(fields.at(1));
+        }
+    }
+    for (const DeviceInfo &d : m_lsblkDevices) {
         if (d.device == device)
             return d.mountPoint;
     }
@@ -957,10 +1166,10 @@ void MainWindow::openDevice(const QString &device, const QString &mountPoint)
 void MainWindow::mountDevice(const QString &device, bool openAfterMount)
 {
     if (!device.startsWith(QStringLiteral("/dev/"))) return;
-    statusBar()->showMessage(tr("Mounting %1…").arg(device));
+    showStatus(tr("Mounting %1…").arg(device));
     SonicDriveMount::run(this, this, SonicDriveMount::Action::Mount, device,
         [this, device, openAfterMount](bool ok, const QString &mountPath) {
-        if (!ok) { statusBar()->clearMessage(); return; }
+        if (!ok) { clearStatus(); return; }
         buildPlaces();
         if (openAfterMount) {
             const QString detected = mountPointForDevice(device);
@@ -968,19 +1177,19 @@ void MainWindow::mountDevice(const QString &device, bool openAfterMount)
             if (!destination.isEmpty() && currentPage())
                 currentPage()->navigateActive(destination);
         }
-        statusBar()->showMessage(tr("Mounted %1").arg(device), 3500);
+        showStatus(tr("Mounted %1").arg(device), 3500);
     });
 }
 
 void MainWindow::unmountDevice(const QString &device)
 {
     if (!device.startsWith(QStringLiteral("/dev/"))) return;
-    statusBar()->showMessage(tr("Unmounting %1…").arg(device));
+    showStatus(tr("Unmounting %1…").arg(device));
     SonicDriveMount::run(this, this, SonicDriveMount::Action::Unmount, device,
         [this](bool ok, const QString &) {
-        if (!ok) { statusBar()->clearMessage(); return; }
+        if (!ok) { clearStatus(); return; }
         buildPlaces();
-        statusBar()->showMessage(tr("Device unmounted safely."), 3500);
+        showStatus(tr("Device unmounted safely."), 3500);
     });
 }
 
@@ -995,17 +1204,17 @@ void MainWindow::openPortable(const QString &key)
         return;
     }
     const QString name = device.label.isEmpty() ? device.id : device.label;
-    statusBar()->showMessage(tr("Mounting %1…").arg(name));
+    showStatus(tr("Mounting %1…").arg(name));
     QPointer<MainWindow> self(this);
     PortableDevices::mount(this, device, [self, name](const QString &mountPoint, const QString &error) {
         if (!self) return;
         if (mountPoint.isEmpty()) {
-            self->statusBar()->clearMessage();
+            self->clearStatus();
             QMessageBox::warning(self, PortableDevices::sectionTitle(), error);
             return;
         }
         if (self->currentPage()) self->currentPage()->navigateActive(mountPoint);
-        self->statusBar()->showMessage(tr("Mounted %1").arg(name), 3500);
+        self->showStatus(tr("Mounted %1").arg(name), 3500);
     });
 }
 
@@ -1033,16 +1242,16 @@ void MainWindow::unmountPortable(const QString &key)
         }
     }
     probe.reset();
-    statusBar()->showMessage(tr("Unmounting %1…").arg(device.label.isEmpty() ? device.id : device.label));
+    showStatus(tr("Unmounting %1…").arg(device.label.isEmpty() ? device.id : device.label));
     QPointer<MainWindow> self(this);
     PortableDevices::unmount(this, device, [self](bool ok, const QString &error) {
         if (!self) return;
         if (!ok) {
-            self->statusBar()->clearMessage();
+            self->clearStatus();
             QMessageBox::warning(self, PortableDevices::sectionTitle(), error);
             return;
         }
-        self->statusBar()->showMessage(tr("Device unmounted safely."), 3500);
+        self->showStatus(tr("Device unmounted safely."), 3500);
     });
 }
 
@@ -1124,6 +1333,7 @@ void MainWindow::addTab(const QString &path, bool makeCurrent)
         target = info.absolutePath();
 
     auto *page = new BrowserPage(target, m_tabs);
+    applyViewFrames(page);
     QSettings settings;
     page->setIconMode(settings.value(QStringLiteral("ui/iconMode"), true).toBool());
     const int index = m_tabs->addTab(page, QIcon::fromTheme(QStringLiteral("folder")),
@@ -1143,8 +1353,10 @@ void MainWindow::addTab(const QString &path, bool makeCurrent)
         }
     });
     connect(page, &BrowserPage::selectionPathChanged, this, [this, page](const QString &selected) {
-        if (page == currentPage())
+        if (page == currentPage()) {
             updatePreview(selected);
+            updateCompactActions();
+        }
     });
     connect(page, &BrowserPage::requestNewTab, this, [this](const QString &newPath) { addTab(newPath); });
     connect(page, &BrowserPage::hostRequest, this, &MainWindow::handleHostRequest);
@@ -1305,6 +1517,7 @@ void MainWindow::syncUiFromCurrentPage()
     if (!page)
         return;
     m_pathBar->setPath(page->currentPath());
+    if (m_compactPath) m_compactPath->setPath(page->currentPath());
     m_split->setChecked(page->splitEnabled());
     m_icons->setChecked(page->activePane()->iconMode());
     m_details->setChecked(!page->activePane()->iconMode());
@@ -1313,17 +1526,71 @@ void MainWindow::syncUiFromCurrentPage()
     QSettings().setValue(QStringLiteral("ui/iconMode"), page->activePane()->iconMode());
     updateStatusBar(page->currentPath());
     updatePreview(page->selectedPath());
+    applyViewFrames(page);
+    updateCompactActions();
+    updateWindowTitle();
+    syncPlacesSelection();
 }
 
+// Counting a folder (and asking its filesystem for free space) can take long
+// on SMB/NFS shares or huge folders: it runs in a worker thread and only the
+// answer for the folder still shown is used. Until then the previous text
+// stays; after 150 ms "Counting items…" is shown.
 void MainWindow::updateStatusBar(const QString &path)
 {
-    QDir dir(path);
-    const int count = dir.entryList(QDir::NoDotAndDotDot | QDir::AllEntries | QDir::Hidden | QDir::System).size();
-    QStorageInfo storage(path);
+    const quint64 generation = ++m_statusGeneration;
+    if (!m_statusPendingTimer) {
+        m_statusPendingTimer = new QTimer(this);
+        m_statusPendingTimer->setSingleShot(true);
+        m_statusPendingTimer->setInterval(150);
+        connect(m_statusPendingTimer, &QTimer::timeout, this, [this] {
+            statusBar()->showMessage(tr("Counting items…"));
+            m_footerDefault = tr("Counting items…");
+            if (m_footerInfo && !(m_footerTimer && m_footerTimer->isActive()))
+                m_footerInfo->setText(m_footerDefault);
+        });
+    }
+    m_statusPendingTimer->start();
+    QPointer<MainWindow> self(this);
+    // Detached: a hung network filesystem must not keep the window, or the
+    // process at exit, waiting for this thread.
+    std::thread([self, path, generation] {
+        int count = 0;
+        if (DIR *dir = ::opendir(QFile::encodeName(path).constData())) {
+            while (const dirent *entry = ::readdir(dir)) {
+                const char *name = entry->d_name;
+                if (name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0')))
+                    continue;
+                ++count;
+            }
+            ::closedir(dir);
+        }
+        QStorageInfo storage(path);
+        const bool hasFree = storage.isValid() && storage.isReady() && storage.bytesAvailable() >= 0;
+        const qint64 freeBytes = hasFree ? storage.bytesAvailable() : 0;
+        QCoreApplication *app = QCoreApplication::instance();
+        if (!app)
+            return;
+        QMetaObject::invokeMethod(app, [self, path, generation, count, hasFree, freeBytes] {
+            if (self && self->m_statusGeneration == generation)
+                self->applyStatusCounts(path, count, hasFree, freeBytes);
+        }, Qt::QueuedConnection);
+    }).detach();
+}
+
+void MainWindow::applyStatusCounts(const QString &, int count, bool hasFree, qint64 freeBytes)
+{
+    if (m_statusPendingTimer)
+        m_statusPendingTimer->stop();
     QString message = tr("%1 items").arg(count);
-    if (storage.isValid() && storage.isReady() && storage.bytesAvailable() >= 0)
-        message += tr("  |  Free space: %1").arg(QLocale().formattedDataSize(storage.bytesAvailable()));
+    if (hasFree)
+        message += tr("  |  Free space: %1").arg(QLocale().formattedDataSize(freeBytes));
     statusBar()->showMessage(message);
+    m_footerDefault = hasFree
+        ? tr("%1 items · %2 free").arg(count).arg(QLocale().formattedDataSize(freeBytes))
+        : tr("%1 items").arg(count);
+    if (m_footerInfo && !(m_footerTimer && m_footerTimer->isActive()))
+        m_footerInfo->setText(m_footerDefault);
 }
 
 void MainWindow::updatePreview(const QString &path)
@@ -1366,7 +1633,7 @@ void MainWindow::launchTerminal()
             return;
         }
     }
-    statusBar()->showMessage(tr("No terminal emulator was found."), 5000);
+    showStatus(tr("No terminal emulator was found."), 5000);
 }
 
 void MainWindow::copyOrMoveToOtherPane(bool move)
@@ -1470,7 +1737,7 @@ void MainWindow::connectSmb()
     p->write(credentials);
     credentials.fill(0);
     p->closeWriteChannel();
-    statusBar()->showMessage(tr("Connecting to SMB share…"));
+    showStatus(tr("Connecting to SMB share…"));
 }
 
 void MainWindow::disconnectSmb()
@@ -1514,7 +1781,7 @@ void MainWindow::disconnectSmb()
             QMessageBox::warning(this, tr("Samba"), polkitErrorMessage(err));
         else {
             buildPlaces();
-            statusBar()->showMessage(tr("SMB share disconnected."), 3500);
+            showStatus(tr("SMB share disconnected."), 3500);
         }
     });
     if (geteuid() == 0) p->start(helper, {host, share});
@@ -1589,7 +1856,7 @@ void MainWindow::addBookmark(const QString &path)
     settings.setValue(QStringLiteral("bookmarks/paths"), bookmarks);
     rebuildBookmarks();
     buildPlaces();
-    statusBar()->showMessage(tr("Bookmark added: %1").arg(path), 4000);
+    showStatus(tr("Bookmark added: %1").arg(path), 4000);
 }
 
 void MainWindow::handleHostRequest(FilePane::HostAction action, const QString &argument)
@@ -1657,7 +1924,7 @@ void MainWindow::handleHostRequest(FilePane::HostAction action, const QString &a
         QTimer::singleShot(0, this, [this] { closeTab(m_tabs ? m_tabs->currentIndex() : -1); });
         break;
     case FilePane::HostAction::StatusMessage:
-        statusBar()->showMessage(argument, 5000);
+        showStatus(argument, 5000);
         break;
     }
 }
@@ -1852,6 +2119,19 @@ void MainWindow::showOptions()
     recentRow->addWidget(recentMinutes);
     recentRow->addStretch();
     appearance->addLayout(recentRow);
+    auto *layoutModeRow = new QHBoxLayout;
+    auto *layoutModeLabel = new QLabel(tr("Window layout:"), &dialog);
+    auto *layoutMode = new QComboBox(&dialog);
+    layoutMode->addItem(tr("Classic"), false);
+    layoutMode->addItem(tr("Compact"), true);
+    layoutMode->setCurrentIndex(m_compact ? 1 : 0);
+    layoutModeLabel->setBuddy(layoutMode);
+    layoutModeRow->addWidget(layoutModeLabel);
+    layoutModeRow->addWidget(layoutMode, 1);
+    appearance->addLayout(layoutModeRow);
+    note(appearance, tr("Compact: a single toolbar, the menus under the ☰ button, the location and the "
+                        "number of items at the bottom of the window. It uses the colors of the current "
+                        "theme. Also available from View → Compact Layout."));
     appearance->addStretch();
 
     auto *volumes = addPage(tr("Drives and partitions"), QStringLiteral("drive-harddisk"));
@@ -2041,6 +2321,8 @@ void MainWindow::showOptions()
     }
     settings.sync();
     buildPlaces();
+    if (layoutMode->currentData().toBool() != m_compact)
+        m_compactToggle->setChecked(layoutMode->currentData().toBool());
     HoverPreview::instance()->setEnabled(hover->isChecked());
     HoverPreview::instance()->setVideoEnabled(hoverVideo->isChecked());
     for (int i = 0; i < m_tabs->count(); ++i) {
@@ -2065,4 +2347,449 @@ void MainWindow::showOptions()
             QMessageBox::warning(this, tr("Desktop drive icons"),
                                  tr("The drive-icon companion is not installed. Reinstall the Sonic package."));
     }
+}
+
+// ---------------------------------------------------------------------------
+// Compact layout (1.0.19)
+// ---------------------------------------------------------------------------
+
+bool MainWindow::compactLayoutSetting()
+{
+    return QSettings().value(QStringLiteral("ui/layout"), QStringLiteral("classic")).toString()
+           == QStringLiteral("compact");
+}
+
+void MainWindow::buildCompactChrome()
+{
+    using RoxCompact::lineIcon;
+    auto currentPane = [this]() -> FilePane * {
+        BrowserPage *page = currentPage();
+        return page ? page->activePane() : nullptr;
+    };
+    auto makeAction = [this](const QString &iconName, const QString &fallback, const QString &text) {
+        return new QAction(lineIcon(iconName, fallback), text, this);
+    };
+    // Navigation buttons mirror the classic actions (state and command).
+    auto mirror = [](QAction *compact, QAction *source) {
+        QObject::connect(compact, &QAction::triggered, source, [source] { source->trigger(); });
+        QObject::connect(source, &QAction::changed, compact,
+                         [compact, source] { compact->setEnabled(source->isEnabled()); });
+        compact->setEnabled(source->isEnabled());
+    };
+
+    m_cBack = makeAction(QStringLiteral("back"), QStringLiteral("go-previous"), m_back->text());
+    m_cForward = makeAction(QStringLiteral("forward"), QStringLiteral("go-next"), m_forward->text());
+    m_cUp = makeAction(QStringLiteral("up"), QStringLiteral("go-up"), m_up->text());
+    mirror(m_cBack, m_back);
+    mirror(m_cForward, m_forward);
+    mirror(m_cUp, m_up);
+
+    m_cNewFolder = makeAction(QStringLiteral("folder-new"), QStringLiteral("folder-new"),
+                              QCoreApplication::translate("FilePane", "New Directory"));
+    m_cCut = makeAction(QStringLiteral("cut"), QStringLiteral("edit-cut"),
+                        QCoreApplication::translate("FilePane", "Cut"));
+    m_cCopy = makeAction(QStringLiteral("copy"), QStringLiteral("edit-copy"),
+                         QCoreApplication::translate("FilePane", "Copy"));
+    m_cPaste = makeAction(QStringLiteral("paste"), QStringLiteral("edit-paste"),
+                          QCoreApplication::translate("FilePane", "Paste"));
+    m_cRename = makeAction(QStringLiteral("rename"), QStringLiteral("document-edit"),
+                           QCoreApplication::translate("FilePane", "Rename…"));
+    m_cTrash = makeAction(QStringLiteral("trash"), QStringLiteral("user-trash"),
+                          QCoreApplication::translate("FilePane", "Move to Trash"));
+    m_cView = makeAction(QStringLiteral("view-list"), QStringLiteral("view-list-details"), m_details->text());
+    m_cInfo = makeAction(QStringLiteral("info"), QStringLiteral("document-properties"),
+                         QCoreApplication::translate("FilePane", "Properties"));
+    m_cSearch = makeAction(QStringLiteral("search"), QStringLiteral("system-search"), tr("Search"));
+    m_cSearch->setCheckable(true);
+    m_cSidebar = makeAction(QStringLiteral("sidebar"), QStringLiteral("view-list-tree"), m_sidebarToggle->text());
+    m_cSidebar->setCheckable(true);
+    m_cSidebar->setChecked(m_sidebarToggle->isChecked());
+
+    connect(m_cNewFolder, &QAction::triggered, this, [currentPane] {
+        if (FilePane *pane = currentPane()) pane->createDirectory();
+    });
+    connect(m_cCut, &QAction::triggered, this, [currentPane] {
+        if (FilePane *pane = currentPane()) pane->copyToClipboard(true);
+    });
+    connect(m_cCopy, &QAction::triggered, this, [currentPane] {
+        if (FilePane *pane = currentPane()) pane->copyToClipboard(false);
+    });
+    connect(m_cPaste, &QAction::triggered, this, [currentPane] {
+        if (FilePane *pane = currentPane()) pane->paste();
+    });
+    connect(m_cRename, &QAction::triggered, this, [currentPane] {
+        if (FilePane *pane = currentPane()) pane->renameSelected();
+    });
+    // Outside the trash this moves to the trash; inside it, deletes for good
+    // (FilePane asks for confirmation, as from the Edit menu).
+    connect(m_cTrash, &QAction::triggered, this, [currentPane] {
+        FilePane *pane = currentPane();
+        if (!pane) return;
+        if (pane->isTrashDirectory()) pane->deleteSelected();
+        else pane->trashSelected();
+    });
+    connect(m_cView, &QAction::triggered, this, [this, currentPane] {
+        FilePane *pane = currentPane();
+        if (pane && pane->iconMode()) m_details->trigger();
+        else m_icons->trigger();
+    });
+    connect(m_cInfo, &QAction::triggered, this, [currentPane] {
+        if (FilePane *pane = currentPane()) pane->showProperties();
+    });
+    connect(m_cSidebar, &QAction::toggled, m_sidebarToggle, &QAction::setChecked);
+    connect(m_sidebarToggle, &QAction::toggled, m_cSidebar, &QAction::setChecked);
+
+    m_compactToggle = new QAction(tr("Compact Layout"), this);
+    m_compactToggle->setCheckable(true);
+    m_compactToggle->setChecked(m_compact);
+    connect(m_compactToggle, &QAction::toggled, this, [this](bool on) {
+        QSettings().setValue(QStringLiteral("ui/layout"),
+                             on ? QStringLiteral("compact") : QStringLiteral("classic"));
+        QList<MainWindow *> windows = RoxController::instance()->windows();
+        if (!windows.contains(this)) windows.append(this);
+        for (MainWindow *window : windows)
+            if (window) window->setCompactLayout(on);
+    });
+
+    // ---- toolbar
+    m_compactBar = new QWidget(m_content);
+    m_compactBar->setObjectName(QStringLiteral("roxCompactToolbar"));
+    m_compactBar->setBackgroundRole(QPalette::Base);
+    m_compactBar->setAutoFillBackground(true);
+    auto *row = new QHBoxLayout(m_compactBar);
+    row->setContentsMargins(8, 5, 8, 5);
+    row->setSpacing(2);
+    auto addButton = [this, row](QAction *action) {
+        auto *button = new QToolButton(m_compactBar);
+        button->setDefaultAction(action);
+        button->setAutoRaise(true);
+        button->setIconSize(QSize(18, 18));
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setFocusPolicy(Qt::NoFocus);
+        row->addWidget(button);
+        return button;
+    };
+    addButton(m_cBack);
+    addButton(m_cForward);
+    addButton(m_cUp);
+    row->addSpacing(12);
+    addButton(m_cNewFolder);
+    addButton(m_cCut);
+    addButton(m_cCopy);
+    addButton(m_cPaste);
+    addButton(m_cRename);
+    addButton(m_cTrash);
+    row->addSpacing(12);
+    addButton(m_cView);
+    addButton(m_cInfo);
+    row->addStretch(1);
+
+    m_compactFilter = new QLineEdit(m_compactBar);
+    m_compactFilter->setPlaceholderText(tr("Filter current folder…"));
+    m_compactFilter->setClearButtonEnabled(true);
+    m_compactFilter->setMinimumWidth(140);
+    m_compactFilter->setMaximumWidth(240);
+    m_compactFilter->hide();
+    row->addWidget(m_compactFilter);
+    connect(m_compactFilter, &QLineEdit::textChanged, this,
+            [this](const QString &text) { if (currentPage()) currentPage()->setFilterText(text); });
+    auto *closeFilter = new QAction(m_compactFilter);
+    closeFilter->setShortcut(QKeySequence(Qt::Key_Escape));
+    closeFilter->setShortcutContext(Qt::WidgetShortcut);
+    m_compactFilter->addAction(closeFilter);
+    connect(closeFilter, &QAction::triggered, this, [this] {
+        m_cSearch->setChecked(false);
+        if (BrowserPage *page = currentPage()) page->activePane()->focusFiles();
+    });
+    connect(m_cSearch, &QAction::toggled, this, [this](bool on) {
+        m_compactFilter->setVisible(on);
+        if (on) {
+            m_compactFilter->setFocus(Qt::OtherFocusReason);
+        } else {
+            m_compactFilter->clear();
+        }
+    });
+    addButton(m_cSearch);
+    addButton(m_cSidebar);
+
+    // ☰: the classic menu bar menus. The QMenu's menuAction is attached to
+    // the window so shortcuts of hidden-menu-bar actions keep working.
+    m_compactMenu = new QMenu(this);
+    m_compactMenu->menuAction()->setText(tr("Menu"));
+    addAction(m_compactMenu->menuAction());
+    auto *menuButton = new QToolButton(m_compactBar);
+    menuButton->setIcon(lineIcon(QStringLiteral("menu"), QStringLiteral("open-menu")));
+    menuButton->setToolTip(tr("Menu"));
+    menuButton->setAutoRaise(true);
+    menuButton->setIconSize(QSize(18, 18));
+    menuButton->setFocusPolicy(Qt::NoFocus);
+    row->addWidget(menuButton);
+    auto popupMenu = [this, menuButton] {
+        if (m_compact) {
+            m_compactMenu->popup(menuButton->mapToGlobal(QPoint(menuButton->width() - m_compactMenu->sizeHint().width(),
+                                                                 menuButton->height())));
+        } else if (!menuBar()->actions().isEmpty()) {
+            menuBar()->setActiveAction(menuBar()->actions().constFirst());
+        }
+    };
+    connect(menuButton, &QToolButton::clicked, this, popupMenu);
+    auto *menuKey = new QAction(this);
+    menuKey->setShortcut(QKeySequence(Qt::Key_F10));
+    addAction(menuKey);
+    connect(menuKey, &QAction::triggered, this, popupMenu);
+
+    m_compactBarLine = new RoxCompact::HairLine(Qt::Horizontal, m_content);
+
+    // ---- footer: path (Home › …) on the left, item count / messages right.
+    m_compactFooterLine = new RoxCompact::HairLine(Qt::Horizontal, m_content);
+    m_compactFooter = new QWidget(m_content);
+    m_compactFooter->setObjectName(QStringLiteral("roxCompactFooter"));
+    m_compactFooter->setBackgroundRole(QPalette::Base);
+    m_compactFooter->setAutoFillBackground(true);
+    QFont small = m_compactFooter->font();
+    if (small.pointSizeF() > 0)
+        small.setPointSizeF(small.pointSizeF() * 0.92);
+    m_compactFooter->setFont(small);
+    auto *footer = new QHBoxLayout(m_compactFooter);
+    footer->setContentsMargins(6, 1, 12, 2);
+    footer->setSpacing(8);
+    m_compactPath = new PathBar(m_compactFooter);
+    m_compactPath->setCompact(true);
+    m_compactPath->setBreadcrumbMode(true);
+    m_compactPath->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_footerInfo = new QLabel(m_compactFooter);
+    m_footerInfo->setForegroundRole(QPalette::PlaceholderText);
+    m_footerInfo->setTextInteractionFlags(Qt::NoTextInteraction);
+    footer->addWidget(m_compactPath, 1);
+    footer->addWidget(m_footerInfo, 0, Qt::AlignRight | Qt::AlignVCenter);
+    connect(m_compactPath, &PathBar::pathActivated, this,
+            [this](const QString &path) { if (currentPage()) currentPage()->navigateActive(path); });
+    m_footerTimer = new QTimer(this);
+    m_footerTimer->setSingleShot(true);
+    connect(m_footerTimer, &QTimer::timeout, this, [this] { m_footerInfo->setText(m_footerDefault); });
+}
+
+void MainWindow::rebuildCompactMenu()
+{
+    if (!m_compactMenu)
+        return;
+    m_compactMenu->clear();
+    for (QAction *action : menuBar()->actions())
+        m_compactMenu->addAction(action);
+}
+
+void MainWindow::setCompactLayout(bool compact)
+{
+    if (compact == m_compact && m_layoutApplied)
+        return;
+    m_compact = compact;
+    buildPlaces();
+    applyLayout();
+}
+
+void MainWindow::applyLayout()
+{
+    m_layoutApplied = true;
+    const bool c = m_compact;
+    if (m_classicHandleWidth < 0) {
+        m_classicHandleWidth = m_rootSplitter->handleWidth();
+        m_classicPlacesIconSize = m_places->iconSize();
+        m_places->setProperty("roxClassicBg", int(m_places->backgroundRole()));
+        m_places->setProperty("roxClassicViewportBg", int(m_places->viewport()->backgroundRole()));
+        m_places->setProperty("roxClassicHover", m_places->viewport()->testAttribute(Qt::WA_Hover));
+    }
+    setUpdatesEnabled(false);
+    // A slimmer sidebar in the compact layout; the classic width comes back
+    // when switching back during the same session.
+    const QList<int> sizes = m_rootSplitter->sizes();
+    if (c && !isVisible()) {
+        // Not laid out yet (window being created): sizes are relative.
+        m_rootSplitter->setSizes({210, 100000, m_preview->isHidden() ? 0 : 260});
+    } else if (sizes.size() >= 2 && m_places->isVisible()) {
+        QList<int> next = sizes;
+        if (c && sizes.at(0) > 210) {
+            m_places->setProperty("roxClassicWidth", sizes.at(0));
+            next[1] += sizes.at(0) - 210;
+            next[0] = 210;
+            m_rootSplitter->setSizes(next);
+        } else if (!c && m_places->property("roxClassicWidth").isValid()) {
+            const int classic = m_places->property("roxClassicWidth").toInt();
+            next[1] = qMax(100, next[1] - (classic - sizes.at(0)));
+            next[0] = classic;
+            m_rootSplitter->setSizes(next);
+        }
+    }
+    menuBar()->setVisible(!c);
+    m_navToolbar->setVisible(!c);
+    m_filterToolbar->setVisible(!c);
+    statusBar()->setVisible(!c);
+    m_compactBar->setVisible(c);
+    m_compactBarLine->setVisible(c);
+    m_compactFooter->setVisible(c);
+    m_compactFooterLine->setVisible(c);
+    m_tabs->setTabBarAutoHide(c);
+    m_rootSplitter->setHandleWidth(c ? 1 : m_classicHandleWidth);
+
+    m_places->setProperty("roxCompact", c);
+    m_places->setIconSize(c ? QSize(18, 18) : m_classicPlacesIconSize);
+    m_places->setBackgroundRole(c ? QPalette::Window
+                                  : QPalette::ColorRole(m_places->property("roxClassicBg").toInt()));
+    m_places->viewport()->setBackgroundRole(c ? QPalette::Window
+                                  : QPalette::ColorRole(m_places->property("roxClassicViewportBg").toInt()));
+    m_places->viewport()->setAttribute(Qt::WA_Hover, c || m_places->property("roxClassicHover").toBool());
+    if (!c) {
+        QSignalBlocker blocker(m_places);
+        m_places->clearSelection();
+        m_places->setCurrentItem(nullptr);
+    }
+    m_places->doItemsLayout();
+    m_places->viewport()->update();
+
+    // The filter field changes place; start the new layout unfiltered.
+    m_filter->clear();
+    m_cSearch->setChecked(false);
+    m_compactFilter->clear();
+    {
+        QSignalBlocker blocker(m_compactToggle);
+        m_compactToggle->setChecked(c);
+    }
+    for (int i = 0; i < m_tabs->count(); ++i)
+        applyViewFrames(qobject_cast<BrowserPage *>(m_tabs->widget(i)));
+    setUpdatesEnabled(true);
+
+    if (BrowserPage *page = currentPage()) {
+        m_compactPath->setPath(page->currentPath());
+        updateStatusBar(page->currentPath());
+    }
+    updateCompactActions();
+    updateWindowTitle();
+    syncPlacesSelection();
+}
+
+void MainWindow::applyViewFrames(BrowserPage *page)
+{
+    if (!page)
+        return;
+    for (QAbstractScrollArea *area : page->findChildren<QAbstractScrollArea *>()) {
+        if (!area->property("roxClassicFrame").isValid())
+            area->setProperty("roxClassicFrame", int(area->frameShape()));
+        const auto shape = m_compact ? QFrame::NoFrame
+                                     : QFrame::Shape(area->property("roxClassicFrame").toInt());
+        if (area->frameShape() != shape)
+            area->setFrameShape(shape);
+    }
+}
+
+void MainWindow::updateCompactActions()
+{
+    if (!m_cNewFolder)
+        return;
+    BrowserPage *page = currentPage();
+    FilePane *pane = page ? page->activePane() : nullptr;
+    const int count = pane ? pane->selectedPaths().size() : 0;
+    const bool inTrash = pane && pane->isTrashDirectory();
+    m_cNewFolder->setEnabled(pane && !inTrash);
+    m_cCut->setEnabled(count > 0 && !inTrash);
+    m_cCopy->setEnabled(count > 0);
+    m_cPaste->setEnabled(pane && !inTrash);
+    m_cRename->setEnabled(count == 1);
+    m_cTrash->setEnabled(count > 0);
+    m_cTrash->setText(inTrash ? QCoreApplication::translate("FilePane", "Delete Permanently…")
+                              : QCoreApplication::translate("FilePane", "Move to Trash"));
+    m_cInfo->setEnabled(pane != nullptr);
+    const bool icons = pane ? pane->iconMode() : true;
+    const bool listIcon = m_cView->property("roxListIcon").toBool();
+    if (!m_cView->property("roxListIcon").isValid() || listIcon != icons) {
+        m_cView->setIcon(RoxCompact::lineIcon(icons ? QStringLiteral("view-list") : QStringLiteral("view-grid"),
+                                              icons ? QStringLiteral("view-list-details")
+                                                    : QStringLiteral("view-list-icons")));
+        m_cView->setProperty("roxListIcon", icons);
+    }
+    m_cView->setText(icons ? m_details->text() : m_icons->text());
+}
+
+void MainWindow::updateWindowTitle()
+{
+    const QString base = geteuid() == 0 ? tr("ROX-Filer2-QT (ROOT)") : tr("ROX-Filer2-QT");
+    BrowserPage *page = currentPage();
+    if (!m_compact || !page) {
+        if (windowTitle() != base) setWindowTitle(base);
+        return;
+    }
+    const QString path = QDir::cleanPath(page->currentPath());
+    QString name;
+    if (path == QDir::cleanPath(QDir::homePath())) {
+        name = tr("Home");
+    } else {
+        name = QFileInfo(path).fileName();
+        if (name.isEmpty()) name = path;
+    }
+    setWindowTitle(QStringLiteral("%1 · %2").arg(name, base));
+}
+
+void MainWindow::syncPlacesSelection()
+{
+    if (!m_compact || !m_places)
+        return;
+    BrowserPage *page = currentPage();
+    const QString path = page ? QDir::cleanPath(page->currentPath()) : QString();
+    QListWidgetItem *match = nullptr;
+    for (int i = 0; i < m_places->count() && !path.isEmpty(); ++i) {
+        QListWidgetItem *item = m_places->item(i);
+        QString target = item->data(PathRole).toString();
+        if (target.isEmpty())
+            target = item->data(MountPointRole).toString();
+        if (!target.isEmpty() && QDir::cleanPath(target) == path) {
+            match = item;
+            break;
+        }
+    }
+    QSignalBlocker blocker(m_places);
+    if (match) {
+        m_places->setCurrentItem(match);
+    } else {
+        m_places->clearSelection();
+        m_places->setCurrentItem(nullptr);
+    }
+    m_places->viewport()->update();
+}
+
+void MainWindow::showStatus(const QString &text, int timeout)
+{
+    statusBar()->showMessage(text, timeout);
+    if (!m_footerInfo)
+        return;
+    m_footerInfo->setText(text);
+    if (timeout > 0)
+        m_footerTimer->start(timeout);
+    else
+        m_footerTimer->stop();
+}
+
+void MainWindow::clearStatus()
+{
+    statusBar()->clearMessage();
+    if (!m_footerInfo)
+        return;
+    m_footerTimer->stop();
+    m_footerInfo->setText(m_footerDefault);
+}
+
+QLineEdit *MainWindow::activeFilter() const
+{
+    return m_compact && m_compactFilter ? m_compactFilter : m_filter;
+}
+
+PathBar *MainWindow::activePathBar() const
+{
+    return m_compact && m_compactPath ? m_compactPath : m_pathBar;
+}
+
+void MainWindow::focusFilterField()
+{
+    if (m_compact && m_cSearch)
+        m_cSearch->setChecked(true);
+    QLineEdit *field = activeFilter();
+    field->setFocus(Qt::ShortcutFocusReason);
+    field->selectAll();
 }

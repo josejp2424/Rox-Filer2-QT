@@ -1500,6 +1500,38 @@ Destination: %2</source>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>SonicDE モードではアイコンは別プロセスで動作します。Qt6 デスクトップ全体を使うにはこのモードをオフにし、Fluxbox2-Qt から rox-filer2-qt --desktop を起動してください。X11/XLibre のみ。</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>コンパクトレイアウト</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>メニュー</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>%1 個の項目 · 空き %2</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>ウィンドウのレイアウト:</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>クラシック</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>コンパクト</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>コンパクト: ツールバーは1本だけで、メニューは ☰ ボタンにまとめ、場所と項目数をウィンドウ下部に表示します。現在のテーマの色を使用します。表示 → コンパクトレイアウト からも切り替えられます。</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>項目を数えています…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2648,6 +2680,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>デバイスは使用中です。処理が完了してから再試行してください。</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>元に戻す</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>コピーを元に戻す</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>移動を元に戻す</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>ゴミ箱への移動を元に戻す</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>名前の変更を元に戻す</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>新しいフォルダーを元に戻す</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>新しいファイルを元に戻す</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>リンクを元に戻す</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>次の項目は操作後に変更されたため、そのままにしました:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>元に戻せませんでした:
+%1</translation>
         </message>
     </context>
 </TS>

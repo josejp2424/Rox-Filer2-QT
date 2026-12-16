@@ -1500,6 +1500,38 @@ Destination: %2</source>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>SonicDE 模式下，图标由独立进程管理。要使用完整 Qt6 桌面，请关闭该模式，然后在 Fluxbox2-Qt 中启动 rox-filer2-qt --desktop。仅支持 X11/XLibre。</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>紧凑布局</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>菜单</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>%1 个项目 · 可用 %2</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>窗口布局：</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>经典</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>紧凑</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>紧凑：只有一条工具栏，菜单位于 ☰ 按钮中，位置和项目数量显示在窗口底部。使用当前主题的颜色。也可以通过 视图 → 紧凑布局 切换。</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>正在统计项目…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2648,6 +2680,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>设备正忙。请在操作完成后重试。</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>撤销</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>撤销复制</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>撤销移动</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>撤销移到回收站</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>撤销重命名</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>撤销新建文件夹</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>撤销新建文件</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>撤销链接</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>以下项目在操作后已被更改，因此保持原样：
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>无法撤销：
+%1</translation>
         </message>
     </context>
 </TS>

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(RoxFiler2QT VERSION 1.0.18 LANGUAGES C CXX)
+project(RoxFiler2QT VERSION 1.0.20 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -62,6 +62,7 @@ add_executable(rox-filer2-qt
     src/browserpage.cpp src/browserpage.h
     src/filepane.cpp src/filepane.h
     src/pathbar.cpp src/pathbar.h
+    src/compactchrome.cpp src/compactchrome.h
     src/mimeapps.cpp src/mimeapps.h
     src/iconprovider.cpp src/iconprovider.h
     src/thumbnailer.cpp src/thumbnailer.h
@@ -69,6 +70,7 @@ add_executable(rox-filer2-qt
     src/hoverpreview.cpp src/hoverpreview.h
     src/filedrop.cpp src/filedrop.h
     src/fileops.cpp src/fileops.h
+    src/fileundo.cpp src/fileundo.h
     src/transferprogress.cpp src/transferprogress.h
     src/filedialogs.cpp src/filedialogs.h
     src/roxopen.cpp src/roxopen.h
@@ -144,6 +146,7 @@ if(ROX_QT_BUILD_TESTS)
     add_executable(rox-qt-fileops-test
         tests/test_fileops.cpp
         src/fileops.cpp src/fileops.h
+        src/fileundo.cpp src/fileundo.h
         src/transferprogress.cpp src/transferprogress.h
         src/imagevolumes.cpp src/imagevolumes.h
         src/imagemounter.cpp src/imagemounter.h
@@ -152,12 +155,26 @@ if(ROX_QT_BUILD_TESTS)
     target_include_directories(rox-qt-fileops-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(rox-qt-fileops-test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
     add_test(NAME sonic_file_operations COMMAND rox-qt-fileops-test)
+    add_executable(rox-qt-undo-test
+        tests/test_undo.cpp
+        src/fileops.cpp src/fileops.h
+        src/fileundo.cpp src/fileundo.h
+        src/transferprogress.cpp src/transferprogress.h
+        src/imagevolumes.cpp src/imagevolumes.h
+        src/imagemounter.cpp src/imagemounter.h
+        src/mimeapps.cpp src/mimeapps.h
+    )
+    target_include_directories(rox-qt-undo-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(rox-qt-undo-test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+    add_test(NAME file_undo COMMAND rox-qt-undo-test)
+    set_tests_properties(file_undo PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
     set_tests_properties(sonic_file_operations PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 45)
     add_executable(rox-qt-transferprogress-test
         tests/test_transferprogress.cpp
         src/fileops.cpp src/fileops.h
+        src/fileundo.cpp src/fileundo.h
         src/transferprogress.cpp src/transferprogress.h
         src/imagevolumes.cpp src/imagevolumes.h
         src/imagemounter.cpp src/imagemounter.h
@@ -173,6 +190,7 @@ if(ROX_QT_BUILD_TESTS)
         tests/test_dragdrop.cpp
         src/filedrop.cpp src/filedrop.h
         src/fileops.cpp src/fileops.h
+        src/fileundo.cpp src/fileundo.h
         src/transferprogress.cpp src/transferprogress.h
         src/imagevolumes.cpp src/imagevolumes.h
         src/imagemounter.cpp src/imagemounter.h
@@ -221,6 +239,7 @@ if(ROX_QT_BUILD_TESTS)
         src/hoverpreview.cpp src/hoverpreview.h
         src/filedrop.cpp src/filedrop.h
         src/fileops.cpp src/fileops.h
+        src/fileundo.cpp src/fileundo.h
         src/transferprogress.cpp src/transferprogress.h
         src/imagevolumes.cpp src/imagevolumes.h
         src/imagemounter.cpp src/imagemounter.h
@@ -270,6 +289,7 @@ if(ROX_QT_BUILD_TESTS)
         src/portabledevices.cpp src/portabledevices.h src/deviceoperationguard.h
         src/browserpage.cpp src/browserpage.h
         src/pathbar.cpp src/pathbar.h
+        src/compactchrome.cpp src/compactchrome.h
         src/filepane.cpp src/filepane.h
         src/filemodel.cpp src/filemodel.h
         src/iconprovider.cpp src/iconprovider.h
@@ -277,6 +297,7 @@ if(ROX_QT_BUILD_TESTS)
         src/hoverpreview.cpp src/hoverpreview.h
         src/filedrop.cpp src/filedrop.h
         src/fileops.cpp src/fileops.h
+        src/fileundo.cpp src/fileundo.h
         src/transferprogress.cpp src/transferprogress.h
         src/filedialogs.cpp src/filedialogs.h
         src/mimeapps.cpp src/mimeapps.h

@@ -1510,6 +1510,38 @@ Destination: %2</source>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>في وضع SonicDE تعمل الأيقونات في عملية منفصلة. لاستخدام سطح مكتب Qt6 الكامل، عطّل هذا الوضع وشغّل rox-filer2-qt --desktop من Fluxbox2-Qt. يعمل مع X11/XLibre فقط.</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>تخطيط مضغوط</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>القائمة</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>%1 عنصر · %2 متاحة</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>تخطيط النافذة:</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>كلاسيكي</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>مضغوط</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>مضغوط: شريط أدوات واحد، والقوائم تحت الزر ☰، والموقع وعدد العناصر أسفل النافذة. يستخدم ألوان السمة الحالية. متاح أيضًا من عرض ← تخطيط مضغوط.</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>جارٍ عدّ العناصر…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2658,6 +2690,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>الجهاز مشغول. حاول مرة أخرى عند انتهاء العملية.</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>تراجع</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>تراجع عن النسخ</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>تراجع عن النقل</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>تراجع عن النقل إلى سلة المهملات</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>تراجع عن إعادة التسمية</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>تراجع عن المجلد الجديد</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>تراجع عن الملف الجديد</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>تراجع عن الرابط</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>تغيّرت هذه العناصر بعد العملية وتُركت كما هي:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>تعذّر التراجع:
+%1</translation>
         </message>
     </context>
 </TS>

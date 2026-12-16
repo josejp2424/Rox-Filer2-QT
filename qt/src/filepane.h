@@ -93,6 +93,9 @@ public:
     void copyToClipboard(bool cut);
     void paste();
     bool isTrashDirectory() const { return inTrash(); }
+    // Compact toolbar (1.0.19): the same commands as the context menu.
+    void createDirectory() { newDirectory(); }
+    void showProperties();
 
     bool showHidden() const { return m_showHidden; }
     void setShowHidden(bool show);

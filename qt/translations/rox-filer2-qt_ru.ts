@@ -1504,6 +1504,38 @@ Destination: %2</source>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>В режиме SonicDE значки работают в отдельном процессе. Для полного рабочего стола Qt6 отключите режим и запустите rox-filer2-qt --desktop в Fluxbox2-Qt. Только X11/XLibre.</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>Компактный вид</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>Меню</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>Элементов: %1 · свободно %2</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>Вид окна:</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>Классический</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>Компактный</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>Компактный: одна панель инструментов, меню под кнопкой ☰, расположение и число элементов внизу окна. Используются цвета текущей темы. Также доступно через Вид → Компактный вид.</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>Подсчёт элементов…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2652,6 +2684,53 @@ Total: %3 (%4 bytes)</source>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>Устройство занято. Повторите попытку после завершения операции.</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>Отменить</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>Отменить копирование</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>Отменить перемещение</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>Отменить перемещение в корзину</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>Отменить переименование</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>Отменить создание папки</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>Отменить создание файла</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>Отменить создание ссылки</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>Эти элементы изменились после операции и оставлены как есть:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>Не удалось отменить:
+%1</translation>
         </message>
     </context>
 </TS>

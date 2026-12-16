@@ -17,6 +17,10 @@ public:
     void beginEdit();
     void setBreadcrumbMode(bool enabled);
     bool breadcrumbMode() const { return m_breadcrumbMode; }
+    // Compact layout (1.0.19): path shown from Home ("Home › Documents"),
+    // middle folders collapsed into "…" when the path is deep.
+    void setCompact(bool compact);
+    bool compact() const { return m_compact; }
 
 signals:
     void pathActivated(const QString &path);
@@ -31,4 +35,5 @@ private:
     QLineEdit *m_editor = nullptr;
     QStackedLayout *m_stack = nullptr;
     bool m_breadcrumbMode = true;
+    bool m_compact = false;
 };

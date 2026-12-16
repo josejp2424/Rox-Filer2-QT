@@ -101,7 +101,8 @@ void transfer(QWidget *parent, const QStringList &sources, const QString &destDi
               bool move, std::function<void(bool)> done,
               const QString &destinationName = QString());
 void deletePermanently(QWidget *parent, const QStringList &paths, std::function<void()> done);
-QStringList moveToTrash(const QStringList &paths); // returns failures
+// Returns failures. recordUndo=false for the undo of a copy itself.
+QStringList moveToTrash(const QStringList &paths, bool recordUndo = true);
 
 /* Trash browsing / restore (Freedesktop trash spec). */
 bool isTrashFilesDir(const QString &dir);

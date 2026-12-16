@@ -1,5 +1,39 @@
 # Changelog
 
+## Rox-Filer2-QT 1.0.20 — Compact layout, Undo and responsiveness — 2026-12-16
+
+This release consolidates the changes developed since the public 1.0.18 release, including the internal 1.0.19 development cycle.
+
+### Compact window layout
+
+- Add an optional compact layout, selectable from Options → Appearance → Window layout or View → Compact Layout. Apply it live to every window; the classic layout remains the default.
+- Introduce a single toolbar with line icons for navigation, new folders, cut, copy, paste, rename, Trash (or permanent deletion inside Trash), view mode, properties, search, sidebar and the main menu. Embedded SVG icons follow the active Qt palette; the icon theme is used when QtSvg is unavailable.
+- Move the menu bar into the ☰ menu (also F10) while keeping keyboard shortcuts available.
+- Add a full-height Places sidebar with rounded selection rows, palette-aware hover effects, discreet section headings, existing XDG folders only, and integrated eject indicators.
+- Add a compact footer with location breadcrumbs, item count, free space and operation messages; collapse long paths and hide the tab bar when only one tab is open.
+- Remove file-view frames in compact mode and show the current folder in the window title. Use the active Qt palette without stylesheets, including in LUVAREK, qt6ct and administrative windows. Window decorations remain managed by the window manager.
+
+### Undo file operations
+
+- Add Edit → Undo (Ctrl+Z), with up to 50 in-memory operations: copy, move, move to Trash, rename, new folders, new files (including templates) and links. The menu identifies the operation to undo; in compact mode it is under ☰ → Edit.
+- Check device and inode identity before undoing; for regular-file copies and newly created files, also check size and modification time. Renames and moves preserve the current contents of the original item, including new files inside moved folders.
+- Send undone copies to the Trash rather than permanently deleting them. Remove newly created folders only when empty and newly created files only if their recorded identity and metadata still match. Copied directory contents are not checked recursively.
+- Exclude permanent deletion, replacement of existing items and folder merges from undo history. Keep Ctrl+Z available for normal text editing in location and filter fields.
+- Record eligible copy and move operations after the job finishes. Preserve tracked transfer progress and destination flushing when moving files back across devices.
+
+### Responsiveness
+
+- Run `lsblk` asynchronously when refreshing Places, mounting devices or switching layouts. Reuse the most recent result and rebuild Places only when the device data changes.
+- Discover new mount points from `/proc/self/mounts` instead of running another `lsblk` command.
+- Move folder item counts and free-space queries to a background thread. Ignore outdated results when navigating and display “Counting items…” if a result takes more than 150 ms.
+
+### Languages, build and tests
+
+- Include the new compact layout and Undo strings in all 11 translation catalogs, with English as the source language.
+- Add the `file_undo` regression test and extend the window smoke test for live layout switching and keyboard shortcuts. Undo test cases include copies, moves, edited copies, moved folders with new contents, Trash restoration, name conflicts, links, new folders, renaming, cross-device moves when available and the history limit.
+- Retain the Qt 6.4+ build configuration, optional Essora Qt6 SDK, and Debian/Devuan/Essora, Void and Arch build support.
+- Update the English and Spanish README files with a screenshot of the compact layout running in LUVAREK.
+
 ## Rox-Filer2-QT 1.0.18 — Theme and desktop entry icons
 
 - Display the `Icon=` entry of `.desktop` files in file views and use the same resolver for desktop launchers.

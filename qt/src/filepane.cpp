@@ -1,4 +1,5 @@
 #include "filepane.h"
+#include "fileundo.h"
 
 #include "filedialogs.h"
 #include "filedrop.h"
@@ -1886,6 +1887,9 @@ void FilePane::renameSelected()
                              tr("Could not rename the selected item.") +
                              QLatin1Char('\n') + requestedPath);
     } else {
+        FileUndo::Step step;
+        if (FileUndo::makeStep(currentFullPath, requestedPath, &step))
+            FileUndo::instance()->record(FileUndo::Kind::Rename, {step});
         m_model->markRecent(requestedPath);
         if (QFileInfo(requestedPath).absolutePath() == m_currentPath)
             selectPathWhenLoaded(requestedPath);
@@ -1932,6 +1936,12 @@ void FilePane::shiftOpen(const QString &path)
     openAsText(path);
 }
 
+void FilePane::showProperties()
+{
+    if (m_actProperties)
+        m_actProperties->trigger();
+}
+
 void FilePane::newDirectory()
 {
     if (inTrash())
@@ -1945,6 +1955,9 @@ void FilePane::newDirectory()
         QMessageBox::warning(this, tr("New Directory"), tr("Could not create the folder."));
         return;
     }
+    FileUndo::Step step;
+    if (FileUndo::makeStep(QString(), QDir(m_currentPath).filePath(name), &step))
+        FileUndo::instance()->record(FileUndo::Kind::CreateFolder, {step});
     m_model->markRecent(QDir(m_currentPath).filePath(name));
     selectPathWhenLoaded(QDir(m_currentPath).filePath(name));
 }
@@ -1962,6 +1975,9 @@ void FilePane::newBlankFile()
         return;
     }
     f.close();
+    FileUndo::Step step;
+    if (FileUndo::makeStep(QString(), f.fileName(), &step))
+        FileUndo::instance()->record(FileUndo::Kind::CreateFile, {step});
     m_model->markRecent(f.fileName());
     selectPathWhenLoaded(f.fileName());
 }
@@ -1982,7 +1998,12 @@ void FilePane::newFromTemplate(const QString &templatePath)
     if (tfi.isDir()) {
         FileJob::run(this, tr("Copying…"),
                      {QStringList{QStringLiteral("cp"), QStringLiteral("-a"), QStringLiteral("--"), templatePath, dest}},
-                     nullptr);
+                     [templatePath, dest](bool, const QString &) {
+                         // A folder template: undo puts the copy in the Trash.
+                         FileUndo::Step step;
+                         if (FileUndo::makeStep(templatePath, dest, &step))
+                             FileUndo::instance()->record(FileUndo::Kind::Copy, {step});
+                     });
         return;
     }
     if (!QFile::copy(templatePath, dest)) {
@@ -1996,6 +2017,9 @@ void FilePane::newFromTemplate(const QString &templatePath)
         perms |= QFile::ExeOwner | QFile::ExeGroup | QFile::ExeOther;
     f.close();
     QFile::setPermissions(dest, perms);
+    FileUndo::Step step;
+    if (FileUndo::makeStep(QString(), dest, &step))
+        FileUndo::instance()->record(FileUndo::Kind::CreateFile, {step});
     selectPathWhenLoaded(dest);
 }
 

@@ -1502,6 +1502,38 @@ Destination : %2</translation>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>En mode SonicDE, les icônes s’exécutent dans un processus séparé. Pour utiliser le bureau Qt6 complet, désactivez ce mode et lancez rox-filer2-qt --desktop depuis Fluxbox2-Qt. X11/XLibre uniquement.</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>Disposition compacte</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>Menu</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>%1 éléments · %2 libres</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>Disposition de la fenêtre :</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>Classique</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>Compacte</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>Compacte : une seule barre d'outils, les menus sous le bouton ☰, l'emplacement et le nombre d'éléments en bas de la fenêtre. Elle utilise les couleurs du thème actuel. Également disponible via Affichage → Disposition compacte.</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>Comptage des éléments…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2650,6 +2682,53 @@ Total : %3 (%4 octets)</translation>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>Le périphérique est occupé. Réessayez une fois l’opération terminée.</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>Annuler la copie</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>Annuler le déplacement</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>Annuler la mise à la corbeille</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>Annuler le renommage</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>Annuler le nouveau dossier</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>Annuler le nouveau fichier</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>Annuler le lien</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>Ces éléments ont changé après l'opération et ont été laissés tels quels :
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>Impossible d'annuler :
+%1</translation>
         </message>
     </context>
 </TS>

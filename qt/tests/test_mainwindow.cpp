@@ -3,6 +3,7 @@
 
 #include "browserpage.h"
 #include "filepane.h"
+#include "fileundo.h"
 #include "mainwindow.h"
 #include "roxoptions.h"
 #include "imagemounter.h"
@@ -12,8 +13,12 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QListWidget>
+#include <QMenuBar>
 #include <QMessageBox>
+#include <QStatusBar>
 #include <QProcess>
 #include <QToolButton>
 #include <QMouseEvent>
@@ -223,6 +228,69 @@ int main(int argc, char **argv)
         CHECK(dialogs.isEmpty());
     } else {
         std::printf("window: image GUI checks SKIPPED (need root, losetup, mksquashfs)\n");
+    }
+
+    // 1.0.19 compact layout: switches live, keeps shortcuts working with the
+    // menu bar hidden, and the classic layout comes back untouched.
+    {
+        auto *bar = w.findChild<QWidget *>(QStringLiteral("roxCompactToolbar"));
+        auto *footer = w.findChild<QWidget *>(QStringLiteral("roxCompactFooter"));
+        auto *tabs = w.findChild<QTabWidget *>();
+        CHECK(bar && footer && tabs);
+        CHECK(!w.compactLayout());
+        CHECK(bar && !bar->isVisible());
+        CHECK(w.menuBar()->isVisible());
+        const QString classicTitle = w.windowTitle();
+        w.setCompactLayout(true);
+        pump(100);
+        CHECK(w.compactLayout());
+        CHECK(bar && bar->isVisible());
+        CHECK(footer && footer->isVisible());
+        CHECK(!w.menuBar()->isVisible());
+        CHECK(!w.statusBar()->isVisible());
+        CHECK(w.windowTitle().contains(QStringLiteral(" · ")));
+        // Ctrl+T comes from the File menu, now reachable only through ☰.
+        const int before = tabs ? tabs->count() : 0;
+        w.activateWindow();
+        QApplication::setActiveWindow(&w);
+        pump(50);
+        if (auto *page = w.findChild<BrowserPage *>()) page->activePane()->focusFiles();
+        QKeyEvent press(QEvent::ShortcutOverride, Qt::Key_T, Qt::ControlModifier);
+        QWidget *focus = QApplication::focusWidget() ? QApplication::focusWidget() : &w;
+        QApplication::sendEvent(focus, &press);
+        QKeyEvent key(QEvent::KeyPress, Qt::Key_T, Qt::ControlModifier);
+        QApplication::sendEvent(focus, &key);
+        pump(100);
+        CHECK(tabs && tabs->count() == before + 1);
+        w.setCompactLayout(false);
+        pump(100);
+        CHECK(!w.compactLayout());
+        CHECK(bar && !bar->isVisible());
+        CHECK(w.menuBar()->isVisible());
+        CHECK(w.windowTitle() == classicTitle);
+    }
+
+    // 1.0.20: Ctrl+Z from the file view reverts the last file operation.
+    {
+        const QString before = tmp.path() + "/antes.txt";
+        const QString after = tmp.path() + "/despues.txt";
+        { QFile f(before); f.open(QIODevice::WriteOnly); f.write("x"); }
+        CHECK(QFile::rename(before, after));
+        FileUndo::Step step;
+        CHECK(FileUndo::makeStep(before, after, &step));
+        FileUndo::instance()->record(FileUndo::Kind::Rename, {step});
+        w.activateWindow();
+        QApplication::setActiveWindow(&w);
+        pump(50);
+        if (auto *page = w.findChild<BrowserPage *>()) page->activePane()->focusFiles();
+        QWidget *focus = QApplication::focusWidget() ? QApplication::focusWidget() : &w;
+        QKeyEvent over(QEvent::ShortcutOverride, Qt::Key_Z, Qt::ControlModifier);
+        QApplication::sendEvent(focus, &over);
+        QKeyEvent key(QEvent::KeyPress, Qt::Key_Z, Qt::ControlModifier);
+        QApplication::sendEvent(focus, &key);
+        pump(100);
+        CHECK(QFileInfo::exists(before) && !QFileInfo::exists(after));
+        CHECK(!FileUndo::instance()->canUndo());
     }
 
     { QSettings s; s.clear(); s.sync(); }

@@ -1,4 +1,4 @@
-# Rox-Filer2-QT 1.0.18 — build and runtime dependencies
+# Rox-Filer2-QT 1.0.20 — build and runtime dependencies
 
 `./dependencies.sh` knows the differences between Debian/Devuan/Essora
 (`apt-get`), Void (`xbps-install`) and Arch (`pacman`). Package managers vary:

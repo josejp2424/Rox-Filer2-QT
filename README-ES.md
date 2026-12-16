@@ -1,14 +1,34 @@
-# Rox-Filer2-QT 1.0.18
+# Rox-Filer2-QT 1.0.20
 
 Para la integración con Luvarek, se recomienda Luvarek 0.1.3 o posterior. Los iconos de los archivos `.desktop` se resuelven por nombre desde el tema activo, hicolor y las rutas XDG/Flatpak.
 
 Gestor de archivos independiente escrito en C++/Qt6, con pestañas, vista dividida, panel de lugares, montaje de unidades e imágenes y un escritorio nativo para X11/XLibre. Incluye un modo separado de iconos de unidades para SonicDE.
+
+## Capturas de pantalla
+
+![ROX-Filer2-QT en disposición compacta y preferencias de apariencia en LUVAREK](screenshot/compacta.webp)
+
+*Disposición compacta en LUVAREK Desktop Environment, con las preferencias de apariencia abiertas.*
 
 ## Apariencia
 
 Los estilos nativos Qt6 como Breeze y Kvantum se conservan cuando están activos. Si Qt selecciona por sí mismo un estilo genérico (como Windows o Fusion), ROX-Filer2-QT dibuja barras de desplazamiento finas y redondeadas usando la paleta Qt activa, también en las ventanas administrativas. En LUVAREK (incluido `luvarek-external`) se aplica el mismo diseño solo a las barras de desplazamiento, sin sustituir el estilo del escritorio. No se sobrescriben hojas de estilo explícitas de la aplicación.
 
 Los archivos y carpetas creados, copiados, renombrados o modificados recientemente aparecen en **negrita** durante cinco minutos por defecto, incluso si los crea otra aplicación. El tiempo puede cambiarse o desactivarse en Opciones → Apariencia → Archivos recientes en negrita (minutos). Se utilizan las fechas de modificación y cambio de metadatos de Linux; la indicación también funciona al volver a abrir una carpeta y en el escritorio Qt nativo. Las sesiones administrativas conservan sus propias preferencias.
+
+### Disposición compacta
+
+Además de la disposición clásica (barra de menús, dos barras de herramientas y barra de estado), hay una disposición **compacta**: una sola barra con íconos de línea (atrás, adelante, subir, nueva carpeta, cortar, copiar, pegar, renombrar, papelera, vista, propiedades, buscar, panel lateral y ☰), el panel lateral a toda altura con el lugar actual resaltado, y la ubicación (Personal › …) con la cantidad de elementos al pie. Los menús de siempre están en ☰ (F10) y todos los atajos siguen funcionando.
+
+Se elige en Opciones → Apariencia → Disposición de la ventana, o en Ver → Disposición compacta, y cambia en vivo en todas las ventanas. Se dibuja solo con la paleta Qt activa (sin hojas de estilo), así que sigue el tema de LUVAREK, qt6ct y las ventanas administrativas. La barra de título la sigue dibujando el gestor de ventanas. La disposición clásica es la predeterminada y no cambia.
+
+## Deshacer
+
+Editar → Deshacer (Ctrl+Z) revierte hasta 50 operaciones recientes de archivos en el proceso actual: copiar, mover, enviar a la papelera, renombrar, crear carpetas o archivos y enlaces. ROX comprueba la identidad del elemento y, para copias de archivos regulares y archivos nuevos, también el tamaño y la fecha de modificación. Los movimientos y renombrados conservan el contenido actual. Deshacer una copia la envía a la papelera, incluso las carpetas copiadas (su contenido no se comprueba recursivamente). El borrado definitivo, los reemplazos y las fusiones de carpetas no se pueden deshacer. Las transferencias con seguimiento mantienen la sincronización final del destino.
+
+## Capacidad de respuesta
+
+La detección de unidades, el recuento de elementos y la consulta de espacio libre se realizan en segundo plano para reducir las esperas en carpetas grandes y recursos de red.
 
 ## Línea de comandos
 

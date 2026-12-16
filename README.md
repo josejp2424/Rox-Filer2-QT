@@ -1,4 +1,4 @@
-# Rox-Filer2-QT 1.0.18
+# Rox-Filer2-QT 1.0.20
 
 For Luvarek desktop integration, use Luvarek 0.1.3 or later. Desktop entry icons are resolved by name from the active icon theme, hicolor and XDG/Flatpak icon paths.
 
@@ -16,11 +16,31 @@ It is designed for **Essora, SonicDE, KDE Plasma** and other Linux desktops. It 
 
 This is a **Qt6-only application with one modern interface**. It is not a GTK-to-Qt theme conversion, and it does not replace an existing ROX-Filer GTK installation.
 
+## Screenshots
+
+![Rox-Filer2-QT compact layout and Appearance preferences on LUVAREK](screenshot/compacta.webp)
+
+*Compact layout on LUVAREK Desktop Environment, with Appearance preferences open.*
+
 ## Appearance
 
 Native Qt6 styles such as Breeze and Kvantum remain in control when selected by the desktop. When Qt itself resolves a generic style (such as Windows or Fusion), Rox-Filer2-QT provides slim, rounded scrollbars drawn using the active Qt palette. LUVAREK (including `luvarek-external`) uses the same rounded scrollbars without replacing its application style. The same fallback is used for administrative windows. Explicit application stylesheets are not overridden.
 
 Recently created, copied, renamed or modified files and folders are shown in **bold** for five minutes by default, including files created by other applications. The duration can be changed or disabled in Options → Appearance → Recent files in bold (minutes). Linux modification and metadata-change timestamps are used; the bold indication also works when a folder is reopened and on the native Qt desktop. Administrative sessions keep separate preferences.
+
+### Compact layout
+
+Besides the classic layout (menu bar, two toolbars and status bar) there is a **compact** layout: a single toolbar of line icons (back, forward, up, new folder, cut, copy, paste, rename, trash, view, properties, search, sidebar and ☰), a full-height sidebar that highlights the current place, and the location (Home › …) with the item count at the bottom. The usual menus live under ☰ (F10) and every shortcut keeps working.
+
+Choose it in Options → Appearance → Window layout, or View → Compact Layout; it switches live in every window. It is painted only with the active Qt palette (no style sheets), so it follows LUVAREK themes, qt6ct and administrative windows. The window manager still draws the title bar. The classic layout remains the default and is unchanged.
+
+## Undo
+
+Edit → Undo (Ctrl+Z) reverts up to 50 recent file operations in the current process: copy, move, move to Trash, rename, new folders or files and links. ROX checks filesystem identity; for regular-file copies and newly created files it also checks size and modification time. Moves and renames preserve current contents. Undoing a copy sends it to the Trash, including copied folders (their contents are not checked recursively). Permanent deletion, replacements and folder merges cannot be undone. Tracked transfers retain destination flushing before completion.
+
+## Responsiveness
+
+Device discovery, folder item counts and free-space queries run in the background to reduce delays on large folders and network shares.
 
 ## Command line
 
@@ -229,7 +249,7 @@ For important files, test copy, move and delete operations with disposable data 
 WITH_TESTS=1 PACKAGE_DEB=0 ./build.sh
 ```
 
-The Qt regression suite covers file operations, transfer progress, drag and drop, application opening, selections, extended attributes, command-line handling, hover previews and UI interactions. Build tests run through CTest.
+The Qt regression suite covers file operations, Undo, compact layout switching, transfer progress, drag and drop, application opening, selections, extended attributes, command-line handling, hover previews and UI interactions. Build tests run through CTest.
 
 See [README en español](README-ES.md), [dependency documentation](docs/DEPENDENCIES.md) and [CHANGELOG.md](CHANGELOG.md) for further information.
 

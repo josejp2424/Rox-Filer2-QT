@@ -1502,6 +1502,38 @@ Destinació: %2</translation>
             <source>In SonicDE mode the icons run in a separate process. To use the full Qt6 desktop, disable SonicDE mode and start rox-filer2-qt --desktop from Fluxbox2-Qt. X11/XLibre only.</source>
             <translation>En mode SonicDE, les icones s’executen en un procés separat. Per a l’escriptori Qt6 complet, desactiveu aquest mode i inicieu rox-filer2-qt --desktop des de Fluxbox2-Qt. Només X11/XLibre.</translation>
         </message>
+        <message>
+            <source>Compact Layout</source>
+            <translation>Disposició compacta</translation>
+        </message>
+        <message>
+            <source>Menu</source>
+            <translation>Menú</translation>
+        </message>
+        <message>
+            <source>%1 items · %2 free</source>
+            <translation>%1 elements · %2 lliures</translation>
+        </message>
+        <message>
+            <source>Window layout:</source>
+            <translation>Disposició de la finestra:</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>Clàssica</translation>
+        </message>
+        <message>
+            <source>Compact</source>
+            <translation>Compacta</translation>
+        </message>
+        <message>
+            <source>Compact: a single toolbar, the menus under the ☰ button, the location and the number of items at the bottom of the window. It uses the colors of the current theme. Also available from View → Compact Layout.</source>
+            <translation>Compacta: una sola barra d'eines, els menús al botó ☰, la ubicació i el nombre d'elements al peu de la finestra. Fa servir els colors del tema actual. També disponible a Visualitza → Disposició compacta.</translation>
+        </message>
+        <message>
+            <source>Counting items…</source>
+            <translation>S'estan comptant els elements…</translation>
+        </message>
     </context>
     <context>
         <name>MimeApps</name>
@@ -2650,6 +2682,53 @@ Total: %3 (%4 bytes)</translation>
         <message>
             <source>The device is busy. Try again when the operation finishes.</source>
             <translation>El dispositiu està ocupat. Torneu-ho a provar quan acabi l’operació.</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileUndo</name>
+        <message>
+            <source>Undo</source>
+            <translation>Desfés</translation>
+        </message>
+        <message>
+            <source>Undo Copy</source>
+            <translation>Desfés la còpia</translation>
+        </message>
+        <message>
+            <source>Undo Move</source>
+            <translation>Desfés el moviment</translation>
+        </message>
+        <message>
+            <source>Undo Move to Trash</source>
+            <translation>Desfés l'enviament a la paperera</translation>
+        </message>
+        <message>
+            <source>Undo Rename</source>
+            <translation>Desfés el canvi de nom</translation>
+        </message>
+        <message>
+            <source>Undo New Folder</source>
+            <translation>Desfés la carpeta nova</translation>
+        </message>
+        <message>
+            <source>Undo New File</source>
+            <translation>Desfés el fitxer nou</translation>
+        </message>
+        <message>
+            <source>Undo Link</source>
+            <translation>Desfés l'enllaç</translation>
+        </message>
+        <message>
+            <source>These items changed after the operation and were left as they are:
+%1</source>
+            <translation>Aquests elements han canviat després de l'operació i s'han deixat tal com estan:
+%1</translation>
+        </message>
+        <message>
+            <source>Could not undo:
+%1</source>
+            <translation>No s'ha pogut desfer:
+%1</translation>
         </message>
     </context>
 </TS>

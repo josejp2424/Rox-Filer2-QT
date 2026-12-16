@@ -1,5 +1,6 @@
 #include "fileops.h"
 #include "deviceoperationguard.h"
+#include "fileundo.h"
 #include "mimeapps.h"
 #include "transferprogress.h"
 
@@ -460,6 +461,8 @@ void transfer(QWidget *parent, const QStringList &sources, const QString &destDi
         return;
     }
     struct Pair { QString src; QString dst; bool conflict = false; bool dirMerge = false; };
+    // 1.0.20 undo: only what can be reverted without losing data is recorded
+    // (not overwritten destinations nor merged folders).
     QList<Pair> pairs;
     QStringList refused;
 
@@ -560,6 +563,7 @@ void transfer(QWidget *parent, const QStringList &sources, const QString &destDi
     QList<QStringList> commands;
     QList<TransferProgress::Item> tracked;
     QStringList completedDestinations;
+    QList<QPair<QString, QString>> undoable;
     bool skippedItems = !refused.isEmpty();
     struct stat destStat {};
     const bool destStatOk = ::stat(QFile::encodeName(destDir).constData(), &destStat) == 0;
@@ -578,12 +582,16 @@ void transfer(QWidget *parent, const QStringList &sources, const QString &destDi
                 skippedItems = true;
                 continue;
             }
-            if (policy == KeepBoth || srcDir != dstDir)
+            if (policy == KeepBoth || srcDir != dstDir) {
                 p.dst = QDir(destDir).filePath(uniqueName(destDir, QFileInfo(p.src).fileName()));
-            else if (srcDir && dstDir)
+                p.conflict = false; // a new, unique name: nothing is overwritten
+            } else if (srcDir && dstDir) {
                 p.dirMerge = true;
+            }
         }
         completedDestinations << p.dst;
+        if (!p.conflict && !p.dirMerge)
+            undoable << qMakePair(p.src, p.dst);
         // Bytes are written for copies, folder merges (cp + rm) and moves to
         // another filesystem; a move on the same filesystem is a rename.
         struct stat srcStat {};
@@ -621,7 +629,19 @@ void transfer(QWidget *parent, const QStringList &sources, const QString &destDi
         return;
     }
     QPointer<QWidget> guard(parent);
-    auto finished = [guard, move, skippedItems, completedDestinations, done, lease](bool ok, const QString &errors) {
+    auto finished = [guard, move, skippedItems, completedDestinations, undoable, done, lease](bool ok, const QString &errors) {
+        // Record what really happened, also after a cancel or partial error:
+        // a copy exists next to its source; a moved item left its source.
+        QList<FileUndo::Step> steps;
+        for (const auto &pair : undoable) {
+            const bool sourceLeft = !QFileInfo::exists(pair.first) && !QFileInfo(pair.first).isSymLink();
+            if (move != sourceLeft)
+                continue;
+            FileUndo::Step step;
+            if (FileUndo::makeStep(pair.first, pair.second, &step))
+                steps << step;
+        }
+        FileUndo::instance()->record(move ? FileUndo::Kind::Move : FileUndo::Kind::Copy, steps);
         showErrors(guard, move ? QCoreApplication::translate("FileOps", "Move") : QCoreApplication::translate("FileOps", "Copy"), errors);
         if (ok) emit events()->destinationsCreated(completedDestinations);
         if (done) done(ok && !skippedItems);
@@ -653,13 +673,22 @@ void deletePermanently(QWidget *parent, const QStringList &paths, std::function<
     });
 }
 
-QStringList moveToTrash(const QStringList &paths)
+QStringList moveToTrash(const QStringList &paths, bool recordUndo)
 {
     QStringList failed;
+    QList<FileUndo::Step> steps;
     for (const QString &p : paths) {
-        if (!QFile::moveToTrash(p))
+        QString inTrash;
+        if (!QFile::moveToTrash(p, &inTrash)) {
             failed << QFileInfo(p).fileName();
+            continue;
+        }
+        FileUndo::Step step;
+        if (recordUndo && FileUndo::makeStep(p, QFileInfo(inTrash).absoluteFilePath(), &step))
+            steps << step;
     }
+    if (recordUndo)
+        FileUndo::instance()->record(FileUndo::Kind::Trash, steps);
     return failed;
 }
 
@@ -765,6 +794,9 @@ bool createLink(QWidget *parent, const QString &target, bool relative)
                                                 .arg(QString::fromLocal8Bit(strerror(errno))));
         return false;
     }
+    FileUndo::Step step;
+    if (FileUndo::makeStep(QString(), linkPath, &step))
+        FileUndo::instance()->record(FileUndo::Kind::Link, {step});
     return true;
 }
 
@@ -799,8 +831,15 @@ bool createLinksIn(QWidget *parent, const QStringList &sources,
             createdLinks << linkPath;
         }
     }
-    if (!createdLinks.isEmpty())
+    if (!createdLinks.isEmpty()) {
+        QList<FileUndo::Step> steps;
+        for (const QString &link : std::as_const(createdLinks)) {
+            FileUndo::Step step;
+            if (FileUndo::makeStep(QString(), link, &step)) steps << step;
+        }
+        FileUndo::instance()->record(FileUndo::Kind::Link, steps);
         emit events()->destinationsCreated(createdLinks); // highlight the new links too
+    }
     if (!errors.isEmpty()) {
         QMessageBox::warning(parent, QCoreApplication::translate("FileOps", "Link"),
                              QCoreApplication::translate("FileOps", "Could not create some links:\n%1")

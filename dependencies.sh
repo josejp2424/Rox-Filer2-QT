@@ -4,7 +4,7 @@
 set -euo pipefail
 usage() {
 cat <<'TXT'
-Rox-Filer2-QT 1.0.20 dependencies
+Rox-Filer2-QT 1.0.22 dependencies
   ./dependencies.sh --check            inspect tools, Qt6 and device stacks
   ./dependencies.sh --install-build    Qt6 toolchain + ALL available -dev libraries
   ./dependencies.sh --install-runtime  mount/network/mobile runtime tools

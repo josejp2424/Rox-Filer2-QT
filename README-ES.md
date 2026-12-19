@@ -1,4 +1,4 @@
-# Rox-Filer2-QT 1.0.20
+# Rox-Filer2-QT 1.0.22
 
 Para la integración con Luvarek, se recomienda Luvarek 0.1.3 o posterior. Los iconos de los archivos `.desktop` se resuelven por nombre desde el tema activo, hicolor y las rutas XDG/Flatpak.
 
@@ -29,6 +29,14 @@ Editar → Deshacer (Ctrl+Z) revierte hasta 50 operaciones recientes de archivos
 ## Capacidad de respuesta
 
 La detección de unidades, el recuento de elementos y la consulta de espacio libre se realizan en segundo plano para reducir las esperas en carpetas grandes y recursos de red.
+
+## Iconos del escritorio
+
+En Preferencias del escritorio → Iconos del escritorio se puede elegir, para Inicio, Navegador, Terminal y Papelera, si se muestran, qué icono usan (archivo de imagen o nombre de ícono del tema) y qué comando ejecutan. Si el comando queda vacío se usa la acción predeterminada: Inicio abre ROX-Filer en la carpeta personal, Navegador abre el primero instalado de essorabrowser, firefox, yandex-browser y otros navegadores comunes, Terminal abre la primera instalada de essoraterm, lxterminal, urxvt y otras terminales comunes, y Papelera abre la papelera en ROX-Filer. El menú del clic derecho de cada uno tiene "Icono y comando…". Los valores de `desktop.conf` de la versión GTK3 se importan una sola vez.
+
+## ROX-Filer como administrador
+
+`roxfiler-qt-root` (el lanzador "ROX-Filer2-QT (Administrador)") usa primero Polkit (`pkexec`). Si no se puede usar —falta pkexec, el servicio `polkitd` no está activo o no hay agente de autenticación, algo común en Void— usa `sudo` con su propio diálogo gráfico de contraseña; tu usuario tiene que poder usar sudo. En Void, para usar Polkit: `ln -s /etc/sv/polkitd /var/service/` y un agente gráfico en la sesión. `ROX_QT_ROOT_METHOD=pkexec` o `=sudo` fuerza un método.
 
 ## Línea de comandos
 

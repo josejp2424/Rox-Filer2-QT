@@ -12,8 +12,11 @@
 #include "roxlog.h"
 
 #include <QApplication>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QWidget>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QFont>
 #include <QIcon>
@@ -117,15 +120,22 @@ bool sendDesktopTool(const QString &tool)
 int main(int argc, char **argv)
 {
     bool snapshotRequested = false;
+    // 1.0.22: SUDO_ASKPASS helper for roxfiler-qt-root when Polkit is not
+    // usable (for example Void without polkitd or without an agent).
+    // Usage (by sudo, through rox-qt-askpass): rox-filer2-qt --askpass PROMPT
+    bool askpassRequested = argc >= 2 && qstrcmp(argv[1], "--askpass") == 0;
+    QString askpassPrompt;
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--theme-snapshot") == 0) snapshotRequested = true;
+        else if (askpassRequested && i >= 2)
+            askpassPrompt += (askpassPrompt.isEmpty() ? QString() : QStringLiteral(" ")) + QString::fromLocal8Bit(argv[i]);
     }
     RoxSessionTheme::prepareEnvironment();
 
     // ---- Command line (GTK3 main.c), handled before any GUI exists --------
     RoxCli::Parsed cli;
     std::unique_ptr<RoxIpc::StartupLock> startupLock;
-    if (!snapshotRequested) {
+    if (!snapshotRequested && !askpassRequested) {
         QStringList rawArgs;
         for (int i = 0; i < argc; ++i)
             rawArgs << QString::fromLocal8Bit(argv[i]);
@@ -269,6 +279,31 @@ int main(int argc, char **argv)
     if (translator.load(QStringLiteral("rox-filer2-qt_") + locale.name(), translationDir) ||
         translator.load(QStringLiteral("rox-filer2-qt_") + language, translationDir)) {
         app.installTranslator(&translator);
+    }
+
+    if (askpassRequested) {
+        // Runs as the calling user; the password goes only to sudo's pipe.
+        bool accepted = false;
+        const QString label = askpassPrompt.trimmed().isEmpty()
+            ? QCoreApplication::translate("RoxAskpass", "Password:") : askpassPrompt.trimmed();
+        const QString password = QInputDialog::getText(nullptr,
+            QCoreApplication::translate("RoxAskpass", "ROX-Filer2-QT (administrator)"),
+            label, QLineEdit::Password, QString(), &accepted,
+            Qt::Dialog | Qt::WindowStaysOnTopHint);
+        if (!accepted) {
+            // Tell roxfiler-qt-root it was a cancel, not a failure. Only a
+            // file of this user that the launcher created is written.
+            const QString status = qEnvironmentVariable("ROX_QT_ASKPASS_STATUS");
+            QFile marker(status);
+            if (!status.isEmpty() && QFileInfo(status).isFile() && QFileInfo(status).ownerId() == getuid() &&
+                marker.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                marker.write("cancel");
+            return 1;
+        }
+        const QByteArray bytes = password.toLocal8Bit() + '\n';
+        fwrite(bytes.constData(), 1, size_t(bytes.size()), stdout);
+        fflush(stdout);
+        return 0;
     }
 
     // Read-only, uses exactly the same detector as the sidebar and desktop.

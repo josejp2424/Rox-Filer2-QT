@@ -2577,6 +2577,46 @@ Total: %3 (%4 bytes)</translation>
             <source>No images found in %1.</source>
             <translation>No s’ha trobat cap imatge a %1.</translation>
         </message>
+        <message>
+            <source>General</source>
+            <translation>General</translation>
+        </message>
+        <message>
+            <source>Desktop icons</source>
+            <translation>Icones de l'escriptori</translation>
+        </message>
+        <message>
+            <source>Choose icon…</source>
+            <translation>Tria una icona…</translation>
+        </message>
+        <message>
+            <source>(use default)</source>
+            <translation>(usa el predeterminat)</translation>
+        </message>
+        <message>
+            <source>Command:</source>
+            <translation>Ordre:</translation>
+        </message>
+        <message>
+            <source>Choose command</source>
+            <translation>Tria una ordre</translation>
+        </message>
+        <message>
+            <source>Icon and command…</source>
+            <translation>Icona i ordre…</translation>
+        </message>
+        <message>
+            <source>No web browser was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>No s'ha trobat cap navegador web. Trieu una ordre a Preferències de l'escriptori → Icones de l'escriptori.</translation>
+        </message>
+        <message>
+            <source>No terminal was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>No s'ha trobat cap terminal. Trieu una ordre a Preferències de l'escriptori → Icones de l'escriptori.</translation>
+        </message>
+        <message>
+            <source>Leave the command empty to keep the default action: Home opens ROX-Filer in your home folder; Browser opens the first one installed of essorabrowser, firefox, yandex-browser and other common browsers; Terminal opens the first one installed of essoraterm, lxterminal, urxvt and other common terminals; Trash opens the Trash in ROX-Filer. The icon can also be changed from the item's right-click menu.</source>
+            <translation>Deixeu l'ordre buida per mantenir l'acció predeterminada: Inici obre ROX-Filer a la carpeta personal; Navegador obre el primer instal·lat d'entre essorabrowser, firefox, yandex-browser i altres navegadors habituals; Terminal obre el primer instal·lat d'entre essoraterm, lxterminal, urxvt i altres terminals habituals; Paperera obre la paperera a ROX-Filer. La icona també es pot canviar des del menú del clic dret de l'element.</translation>
+        </message>
     </context>
     <context>
         <name>RoxController</name>
@@ -2729,6 +2769,17 @@ Total: %3 (%4 bytes)</translation>
 %1</source>
             <translation>No s'ha pogut desfer:
 %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxAskpass</name>
+        <message>
+            <source>Password:</source>
+            <translation>Contrasenya:</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-QT (administrator)</source>
+            <translation>ROX-Filer2-QT (administrador)</translation>
         </message>
     </context>
 </TS>

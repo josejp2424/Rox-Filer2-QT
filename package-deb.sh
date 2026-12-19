@@ -25,7 +25,8 @@ DESTDIR="$stage" cmake --install "$BUILD" --prefix /usr
 
 # A build may have an absolute install() DESTINATION: DESTDIR stages those files.
 for path in "$stage/usr/bin/rox-filer2-qt" "$stage/usr/bin/rox-qt-drives" \
-            "$stage/usr/bin/roxfiler-qt-root" "$stage/usr/lib/rox-filer2-qt/rox-qt-root-launcher"; do
+            "$stage/usr/bin/roxfiler-qt-root" "$stage/usr/lib/rox-filer2-qt/rox-qt-root-launcher" \
+            "$stage/usr/lib/rox-filer2-qt/rox-qt-askpass"; do
     [[ -f "$path" ]] || { echo "Empaquetado incompleto: $path" >&2; exit 1; }
 done
 [[ -d "$stage/usr/share/rox-filer2-qt/translations" ]] || { echo 'Faltan traducciones en el paquete.' >&2; exit 1; }
@@ -96,7 +97,7 @@ Architecture: $arch
 Maintainer: Rox-Filer2-QT contributors
 Installed-Size: $size
 Depends: $depends
-Recommends: udisks2, pkexec, xdg-utils, shared-mime-info
+Recommends: udisks2, pkexec | sudo, xdg-utils, shared-mime-info
 Description: Rox-Filer2 modern Qt6 file manager
  Standalone Qt6 file manager for KDE, SonicDE and other desktops.
  Includes X11 desktop drive icons and a separate authorized root launcher.

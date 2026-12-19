@@ -1,5 +1,37 @@
 # Changelog
 
+## Rox-Filer2-QT 1.0.22 — Desktop icon customization and administrator access — 2026-12-19
+
+This release consolidates all changes since the public 1.0.20 release, including the internal 1.0.21 development cycle.
+
+### Desktop icon customization
+
+- Add General and Desktop icons tabs to Desktop preferences. Configure visibility, icon and command independently for Home, Browser, Terminal and Trash.
+- Choose an image with a live preview, restore the default icon, or browse for a command. Existing theme icon names are supported; a missing custom image falls back to the default icon.
+- Add the "Icon and command…" action to each built-in desktop item's context menu. A custom command takes precedence; an empty command keeps the default action.
+- Home opens ROX-Filer in the home directory. Browser and Terminal launch the first available application in their respective preference lists, starting in the user's home directory. If none can be launched, a message points to Desktop icons preferences.
+- Browser priority: Essora Browser (`essorabrowser`, `essora-browser`), Firefox/Firefox ESR, Yandex Browser, then `defaultbrowser`, `x-www-browser`, `sensible-browser`, followed by LibreWolf, Waterfox, Pale Moon, Chromium, Ungoogled Chromium, Chrome, Brave, Vivaldi, Opera, Edge, SeaMonkey, Falkon, qutebrowser, Epiphany, Midori, NetSurf and Dillo.
+- Terminal priority: `essoraterm`, `lxterminal`, `urxvt`, then `defaultterminal`, `x-terminal-emulator`, followed by rxvt, Sakura, Xfce Terminal, MATE Terminal, QTerminal, Konsole, Terminator, Tilix, Alacritty, Kitty, Foot, WezTerm, GNOME Terminal, st and xterm.
+- Open Trash directly in ROX-Filer instead of relying on a `trash:///` URL handler.
+- Import GTK3 `HomeCommand` and `TrashCommand` once from `desktop.conf`, including on existing installations that already imported the other GTK3 settings.
+
+### Administrator access
+
+- Keep Polkit (`pkexec`) as the preferred authorization method. If it is unavailable or returns status 127, use `sudo -A` as a fallback, provided sudo is installed and the user is authorized to use it. This is useful on Void and other lightweight Linux installations without a configured Polkit agent.
+- Add a native Qt6 graphical askpass dialog, installed as `/usr/lib/rox-filer2-qt/rox-qt-askpass`. Preserve an existing executable `SUDO_ASKPASS` setting; the password is passed to sudo via its askpass interface.
+- Do not fall back to sudo when the Polkit authentication dialog is cancelled (status 126).
+- Accept `SUDO_UID` in addition to `PKEXEC_UID` when identifying the caller for X11 authentication and theme handling.
+- Report launcher failures through `notify-send` or `xmessage` when available, in addition to stderr.
+- Allow explicit selection of the authorization method with `ROX_QT_ROOT_METHOD=pkexec` or `ROX_QT_ROOT_METHOD=sudo`.
+
+### Fixes, languages and packaging
+
+- Fix an unintended action when closing a desktop item's context menu without selecting an option, which could previously trigger a mount request.
+- Update the 11 translation catalogs with the desktop customization and administrator dialog strings.
+- Update the English and Spanish README files and the dependency documentation.
+- Include the askpass helper in CMake installation and validate its presence when generating the Debian package. Recommend `pkexec | sudo` in the DEB.
+- Retain Qt 6.4+ compatibility requirements and the optional Essora Qt6 SDK, with the existing portable build scripts for Debian/Devuan/Essora, Void and Arch.
+
 ## Rox-Filer2-QT 1.0.20 — Compact layout, Undo and responsiveness — 2026-12-16
 
 This release consolidates the changes developed since the public 1.0.18 release, including the internal 1.0.19 development cycle.

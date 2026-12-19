@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-for script in build.sh build-void.sh package-deb.sh dependencies.sh validate-source.sh tools/diagnose-images.sh qt/data/roxfiler-qt-root qt/data/qt-polkit-session qt/data/rox-qt; do
+for script in build.sh build-void.sh package-deb.sh dependencies.sh validate-source.sh tools/diagnose-images.sh qt/data/roxfiler-qt-root qt/data/rox-qt-askpass qt/data/qt-polkit-session qt/data/rox-qt; do
     bash -n "$script"
 done
 python3 - <<'PY'
@@ -18,6 +18,9 @@ assert Path('screenshot/compacta.webp').is_file(), 'compact layout screenshot mi
 for readme in ('README.md', 'README-ES.md'):
     assert 'screenshot/compacta.webp' in Path(readme).read_text(encoding='utf-8'), 'screenshot link missing: '+readme
 assert '## Rox-Filer2-QT 1.0.20' in changelog, 'new release missing'
+assert '## Rox-Filer2-QT 1.0.21' not in changelog, 'internal version must be consolidated'
+assert changelog.count('## Rox-Filer2-QT 1.0.22') == 1, 'expected one consolidated release'
+assert 'since the public 1.0.20 release' in changelog, 'release baseline missing'
 assert Path('build-void.sh').exists() and Path('.gitignore').exists(), 'GitHub/Void support missing'
 assert len(list((r/'translations').glob('rox-filer2-qt_*.ts'))) == 11, 'translation count'
 for f in (r/'translations').glob('*.ts'):ET.parse(f)
@@ -34,7 +37,7 @@ s=(r/'src/qt_drives.cpp').read_text()
 assert 'm_force' in s and 'DesktopDriveController controller(force)' in s
 s=(r/'CMakeLists.txt').read_text()
 assert 'find_package(Qt6 6.4 REQUIRED' in s
-assert 'VERSION 1.0.20' in s
+assert 'VERSION 1.0.22' in s
 assert 'src/portabledevices.cpp src/portabledevices.h' in s and 'tests/test_portable.cpp' in s
 assert 'src/rootpalette.h' in s
 assert 'src/desktopshell.cpp src/desktopshell.h' in s
@@ -220,6 +223,32 @@ for ts in (r/'translations').glob('*.ts'):
     t=ts.read_text(encoding='utf-8')
     assert '<name>FileUndo</name>' in t and '<source>Undo Move to Trash</source>' in t, ts.name
     assert '<source>Counting items…</source>' in t, ts.name
+# 1.0.21: built-in desktop items (Home, Browser, Terminal, Trash) with
+# editable visibility, icon and command, as in Rox-Filer2 GTK3 2.14.0.
+assert 'tr("Desktop icons")' in shell and 'desktop-shell/") + e.special' in shell
+assert 'QStringLiteral("Command")' in shell and 'DesktopIcons/HomeCommand' in shell and 'DesktopIcons/TrashCommand' in shell
+assert 'importedGTKCommands' in shell, 'Home/Trash commands must import once for existing desktops'
+assert 'QUrl(QStringLiteral("trash:///"))' not in shell, 'Trash opens in ROX-Filer like GTK3'
+assert 'if (!chosen) return;' in shell, 'closing a desktop item menu must not run an action'
+for ts in (r/'translations').glob('*.ts'):
+    t=ts.read_text(encoding='utf-8')
+    for msg in ('Desktop icons', 'Icon and command…', '(use default)'):
+        assert f'<source>{msg}</source>' in t, (ts.name, msg)
+# 1.0.22: browser/terminal preference order on the desktop; root window
+# through Polkit first and sudo with a graphical askpass as fallback.
+assert '"essorabrowser"' in shell and shell.index('"essorabrowser"') < shell.index('"firefox"') < shell.index('"yandex-browser"')
+assert shell.index('"essoraterm"') < shell.index('"lxterminal"') < shell.index('"urxvt"')
+rootsh=(r/'data/roxfiler-qt-root').read_text()
+assert 'pkexec "$HELPER" "$@"' in rootsh and 'sudo -A -- "$HELPER" "$@"' in rootsh
+assert rootsh.index('pkexec "$HELPER"') < rootsh.index('sudo -A'), 'Polkit stays the first method'
+assert '126) exit 126' in rootsh, 'a cancelled Polkit dialog must not fall back to sudo'
+assert 'exec /usr/bin/rox-filer2-qt --askpass' in (r/'data/rox-qt-askpass').read_text()
+assert 'getenv("SUDO_UID")' in (r/'src/rox_qt_root_launcher.c').read_text()
+assert 'data/rox-qt-askpass' in cm
+assert '"--askpass"' in (r/'src/main.cpp').read_text()
+for ts in (r/'translations').glob('*.ts'):
+    t=ts.read_text(encoding='utf-8')
+    assert '<name>RoxAskpass</name>' in t, ts.name
 print('PASS: Qt-only source, 11 TS catalogs, Polkit XML, resources, desktop mode, Qt portability')
 PY
 for src in qt/src/rox_qt_mount_helper.c qt/src/rox_qt_root_launcher.c qt/src/rox_qt_smb_helper.c; do

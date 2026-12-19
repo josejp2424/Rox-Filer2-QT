@@ -126,7 +126,8 @@ private:
     void applyGeometry();
     void openEntry(const Entry &entry);
     void showContextMenu(const QPoint &point);
-    void settingsDialog();
+    // page 1 = "Desktop icons" (Home, Browser, Terminal, Trash).
+    void settingsDialog(int page = 0);
     void wallpaperDialog();
     void setWallpaper(const QString &path, const QString &mode);
     void addLauncher();
@@ -137,6 +138,10 @@ private:
     QStringList selectedFiles() const;
     void operateDrive(const Drive &drive, const QString &action);
     void launch(const QString &command);
+    // Starts the first program of the list that exists; false if none does.
+    bool launchFirst(const QStringList &programs, const QStringList &arguments = {});
+    // Icon of a built-in item: the user's choice or the theme fallbacks.
+    static QIcon builtinPicture(const QString &special, const QString &custom);
     void openFolder(const QString &folder);
     QImage renderedWallpaper(const QSize &size) const;
 };

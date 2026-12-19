@@ -1,4 +1,4 @@
-# Rox-Filer2-QT 1.0.20 — build and runtime dependencies
+# Rox-Filer2-QT 1.0.22 — build and runtime dependencies
 
 `./dependencies.sh` knows the differences between Debian/Devuan/Essora
 (`apt-get`), Void (`xbps-install`) and Arch (`pacman`). Package managers vary:
@@ -43,6 +43,16 @@ The base runtime installation contains **udisks2, D-Bus, Polkit**, `pkexec`,
 A graphical Polkit authentication agent is necessary when a privileged
 operation requests one. On Void these services must be configured with the
 system's init/session facilities as usual; a build does not require systemd.
+
+**Administrator window (`roxfiler-qt-root`).** Polkit is tried first. On Void
+it works only when the `polkitd` service is enabled
+(`ln -s /etc/sv/polkitd /var/service/`, with `dbus` enabled too) and a
+graphical authentication agent runs in the session (for example
+`lxqt-policykit` or `polkit-gnome`). Since 1.0.22, when pkexec is missing,
+polkitd is not running or Polkit refuses with no agent, the launcher falls
+back to `sudo -A` with its own graphical password dialog
+(`/usr/lib/rox-filer2-qt/rox-qt-askpass`); the user must be allowed to use
+sudo. `ROX_QT_ROOT_METHOD=pkexec` or `=sudo` forces one method.
 
 `--install-runtime` also attempts the following optional toolsets, using
 package names native to the distro:

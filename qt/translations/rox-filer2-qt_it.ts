@@ -2577,6 +2577,46 @@ Totale: %3 (%4 byte)</translation>
             <source>No images found in %1.</source>
             <translation>Nessuna immagine trovata in %1.</translation>
         </message>
+        <message>
+            <source>General</source>
+            <translation>Generale</translation>
+        </message>
+        <message>
+            <source>Desktop icons</source>
+            <translation>Icone del desktop</translation>
+        </message>
+        <message>
+            <source>Choose icon…</source>
+            <translation>Scegli icona…</translation>
+        </message>
+        <message>
+            <source>(use default)</source>
+            <translation>(usa predefinito)</translation>
+        </message>
+        <message>
+            <source>Command:</source>
+            <translation>Comando:</translation>
+        </message>
+        <message>
+            <source>Choose command</source>
+            <translation>Scegli comando</translation>
+        </message>
+        <message>
+            <source>Icon and command…</source>
+            <translation>Icona e comando…</translation>
+        </message>
+        <message>
+            <source>No web browser was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>Nessun browser web trovato. Scegli un comando in Preferenze del desktop → Icone del desktop.</translation>
+        </message>
+        <message>
+            <source>No terminal was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>Nessun terminale trovato. Scegli un comando in Preferenze del desktop → Icone del desktop.</translation>
+        </message>
+        <message>
+            <source>Leave the command empty to keep the default action: Home opens ROX-Filer in your home folder; Browser opens the first one installed of essorabrowser, firefox, yandex-browser and other common browsers; Terminal opens the first one installed of essoraterm, lxterminal, urxvt and other common terminals; Trash opens the Trash in ROX-Filer. The icon can also be changed from the item's right-click menu.</source>
+            <translation>Lascia il comando vuoto per mantenere l'azione predefinita: Home apre ROX-Filer nella cartella personale; Browser apre il primo installato tra essorabrowser, firefox, yandex-browser e altri browser comuni; Terminale apre il primo installato tra essoraterm, lxterminal, urxvt e altri terminali comuni; Cestino apre il cestino in ROX-Filer. L'icona si può cambiare anche dal menu del clic destro dell'elemento.</translation>
+        </message>
     </context>
     <context>
         <name>RoxController</name>
@@ -2729,6 +2769,17 @@ Totale: %3 (%4 byte)</translation>
 %1</source>
             <translation>Impossibile annullare:
 %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxAskpass</name>
+        <message>
+            <source>Password:</source>
+            <translation>Password:</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-QT (administrator)</source>
+            <translation>ROX-Filer2-QT (amministratore)</translation>
         </message>
     </context>
 </TS>

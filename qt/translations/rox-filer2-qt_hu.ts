@@ -2577,6 +2577,46 @@ Total: %3 (%4 bytes)</source>
             <source>No images found in %1.</source>
             <translation>Nem található kép itt: %1.</translation>
         </message>
+        <message>
+            <source>General</source>
+            <translation>Általános</translation>
+        </message>
+        <message>
+            <source>Desktop icons</source>
+            <translation>Asztali ikonok</translation>
+        </message>
+        <message>
+            <source>Choose icon…</source>
+            <translation>Ikon kiválasztása…</translation>
+        </message>
+        <message>
+            <source>(use default)</source>
+            <translation>(alapértelmezett)</translation>
+        </message>
+        <message>
+            <source>Command:</source>
+            <translation>Parancs:</translation>
+        </message>
+        <message>
+            <source>Choose command</source>
+            <translation>Parancs kiválasztása</translation>
+        </message>
+        <message>
+            <source>Icon and command…</source>
+            <translation>Ikon és parancs…</translation>
+        </message>
+        <message>
+            <source>No web browser was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>Nem található webböngésző. Válasszon parancsot az Asztal beállításai → Asztali ikonok részben.</translation>
+        </message>
+        <message>
+            <source>No terminal was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>Nem található terminál. Válasszon parancsot az Asztal beállításai → Asztali ikonok részben.</translation>
+        </message>
+        <message>
+            <source>Leave the command empty to keep the default action: Home opens ROX-Filer in your home folder; Browser opens the first one installed of essorabrowser, firefox, yandex-browser and other common browsers; Terminal opens the first one installed of essoraterm, lxterminal, urxvt and other common terminals; Trash opens the Trash in ROX-Filer. The icon can also be changed from the item's right-click menu.</source>
+            <translation>Hagyja üresen a parancsot az alapértelmezett művelethez: a Saját mappa megnyitja a ROX-Filert a saját mappában; a Böngésző az essorabrowser, firefox, yandex-browser és más gyakori böngészők közül az első telepítettet nyitja meg; a Terminál az essoraterm, lxterminal, urxvt és más gyakori terminálok közül az első telepítettet; a Kuka a kukát nyitja meg a ROX-Filerben. Az ikon az elem jobb gombos menüjéből is módosítható.</translation>
+        </message>
     </context>
     <context>
         <name>RoxController</name>
@@ -2729,6 +2769,17 @@ Total: %3 (%4 bytes)</source>
 %1</source>
             <translation>Nem sikerült visszavonni:
 %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxAskpass</name>
+        <message>
+            <source>Password:</source>
+            <translation>Jelszó:</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-QT (administrator)</source>
+            <translation>ROX-Filer2-QT (rendszergazda)</translation>
         </message>
     </context>
 </TS>

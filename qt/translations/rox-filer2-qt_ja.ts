@@ -2575,6 +2575,46 @@ Total: %3 (%4 bytes)</source>
             <source>No images found in %1.</source>
             <translation>%1 に画像が見つかりません。</translation>
         </message>
+        <message>
+            <source>General</source>
+            <translation>全般</translation>
+        </message>
+        <message>
+            <source>Desktop icons</source>
+            <translation>デスクトップアイコン</translation>
+        </message>
+        <message>
+            <source>Choose icon…</source>
+            <translation>アイコンを選択…</translation>
+        </message>
+        <message>
+            <source>(use default)</source>
+            <translation>(既定を使用)</translation>
+        </message>
+        <message>
+            <source>Command:</source>
+            <translation>コマンド:</translation>
+        </message>
+        <message>
+            <source>Choose command</source>
+            <translation>コマンドを選択</translation>
+        </message>
+        <message>
+            <source>Icon and command…</source>
+            <translation>アイコンとコマンド…</translation>
+        </message>
+        <message>
+            <source>No web browser was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>ウェブブラウザーが見つかりません。デスクトップの設定 → デスクトップアイコン でコマンドを選んでください。</translation>
+        </message>
+        <message>
+            <source>No terminal was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>端末が見つかりません。デスクトップの設定 → デスクトップアイコン でコマンドを選んでください。</translation>
+        </message>
+        <message>
+            <source>Leave the command empty to keep the default action: Home opens ROX-Filer in your home folder; Browser opens the first one installed of essorabrowser, firefox, yandex-browser and other common browsers; Terminal opens the first one installed of essoraterm, lxterminal, urxvt and other common terminals; Trash opens the Trash in ROX-Filer. The icon can also be changed from the item's right-click menu.</source>
+            <translation>コマンドを空にすると既定の動作になります: ホームはホームフォルダーを ROX-Filer で開き、ブラウザーは essorabrowser、firefox、yandex-browser などの一般的なブラウザーのうち最初にインストールされているものを、端末は essoraterm、lxterminal、urxvt などの一般的な端末のうち最初にインストールされているものを開き、ゴミ箱は ROX-Filer でゴミ箱を開きます。アイコンは項目の右クリックメニューからも変更できます。</translation>
+        </message>
     </context>
     <context>
         <name>RoxController</name>
@@ -2727,6 +2767,17 @@ Total: %3 (%4 bytes)</source>
 %1</source>
             <translation>元に戻せませんでした:
 %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxAskpass</name>
+        <message>
+            <source>Password:</source>
+            <translation>パスワード:</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-QT (administrator)</source>
+            <translation>ROX-Filer2-QT (管理者)</translation>
         </message>
     </context>
 </TS>

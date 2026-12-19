@@ -1,4 +1,4 @@
-# Rox-Filer2-QT 1.0.20
+# Rox-Filer2-QT 1.0.22
 
 For Luvarek desktop integration, use Luvarek 0.1.3 or later. Desktop entry icons are resolved by name from the active icon theme, hicolor and XDG/Flatpak icon paths.
 
@@ -41,6 +41,14 @@ Edit → Undo (Ctrl+Z) reverts up to 50 recent file operations in the current pr
 ## Responsiveness
 
 Device discovery, folder item counts and free-space queries run in the background to reduce delays on large folders and network shares.
+
+## Desktop icons
+
+In Desktop preferences → Desktop icons, choose for Home, Browser, Terminal and Trash whether they are shown, their icon (an image file or a theme icon name) and the command they run. An empty command keeps the default action: Home opens ROX-Filer in the home folder, Browser opens the first installed of essorabrowser, firefox, yandex-browser and other common browsers, Terminal opens the first installed of essoraterm, lxterminal, urxvt and other common terminals, and Trash opens the Trash in ROX-Filer. Each item's right-click menu has "Icon and command…". Values from the GTK3 `desktop.conf` are imported once.
+
+## ROX-Filer as administrator
+
+`roxfiler-qt-root` (the "ROX-Filer2-QT (Administrator)" launcher) tries Polkit (`pkexec`) first. When it cannot be used — pkexec missing, the `polkitd` service not running or no authentication agent, as often on Void — it uses `sudo` with its own graphical password dialog; your user must be allowed to use sudo. On Void, to use Polkit: `ln -s /etc/sv/polkitd /var/service/` and a graphical agent in the session. `ROX_QT_ROOT_METHOD=pkexec` or `=sudo` forces one method.
 
 ## Command line
 

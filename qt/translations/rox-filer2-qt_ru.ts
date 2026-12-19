@@ -2579,6 +2579,46 @@ Total: %3 (%4 bytes)</source>
             <source>No images found in %1.</source>
             <translation>В %1 изображения не найдены.</translation>
         </message>
+        <message>
+            <source>General</source>
+            <translation>Общие</translation>
+        </message>
+        <message>
+            <source>Desktop icons</source>
+            <translation>Значки рабочего стола</translation>
+        </message>
+        <message>
+            <source>Choose icon…</source>
+            <translation>Выбрать значок…</translation>
+        </message>
+        <message>
+            <source>(use default)</source>
+            <translation>(по умолчанию)</translation>
+        </message>
+        <message>
+            <source>Command:</source>
+            <translation>Команда:</translation>
+        </message>
+        <message>
+            <source>Choose command</source>
+            <translation>Выбрать команду</translation>
+        </message>
+        <message>
+            <source>Icon and command…</source>
+            <translation>Значок и команда…</translation>
+        </message>
+        <message>
+            <source>No web browser was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>Веб-браузер не найден. Выберите команду в Настройки рабочего стола → Значки рабочего стола.</translation>
+        </message>
+        <message>
+            <source>No terminal was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>Терминал не найден. Выберите команду в Настройки рабочего стола → Значки рабочего стола.</translation>
+        </message>
+        <message>
+            <source>Leave the command empty to keep the default action: Home opens ROX-Filer in your home folder; Browser opens the first one installed of essorabrowser, firefox, yandex-browser and other common browsers; Terminal opens the first one installed of essoraterm, lxterminal, urxvt and other common terminals; Trash opens the Trash in ROX-Filer. The icon can also be changed from the item's right-click menu.</source>
+            <translation>Оставьте команду пустой, чтобы сохранить действие по умолчанию: «Домашняя папка» открывает её в ROX-Filer; «Браузер» запускает первый установленный из essorabrowser, firefox, yandex-browser и других распространённых браузеров; «Терминал» — первый установленный из essoraterm, lxterminal, urxvt и других распространённых терминалов; «Корзина» открывает корзину в ROX-Filer. Значок также можно сменить через контекстное меню элемента.</translation>
+        </message>
     </context>
     <context>
         <name>RoxController</name>
@@ -2731,6 +2771,17 @@ Total: %3 (%4 bytes)</source>
 %1</source>
             <translation>Не удалось отменить:
 %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxAskpass</name>
+        <message>
+            <source>Password:</source>
+            <translation>Пароль:</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-QT (administrator)</source>
+            <translation>ROX-Filer2-QT (администратор)</translation>
         </message>
     </context>
 </TS>

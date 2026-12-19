@@ -2575,6 +2575,46 @@ Total: %3 (%4 bytes)</source>
             <source>No images found in %1.</source>
             <translation>在 %1 中未找到图片。</translation>
         </message>
+        <message>
+            <source>General</source>
+            <translation>常规</translation>
+        </message>
+        <message>
+            <source>Desktop icons</source>
+            <translation>桌面图标</translation>
+        </message>
+        <message>
+            <source>Choose icon…</source>
+            <translation>选择图标…</translation>
+        </message>
+        <message>
+            <source>(use default)</source>
+            <translation>(使用默认)</translation>
+        </message>
+        <message>
+            <source>Command:</source>
+            <translation>命令：</translation>
+        </message>
+        <message>
+            <source>Choose command</source>
+            <translation>选择命令</translation>
+        </message>
+        <message>
+            <source>Icon and command…</source>
+            <translation>图标和命令…</translation>
+        </message>
+        <message>
+            <source>No web browser was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>未找到网页浏览器。请在 桌面首选项 → 桌面图标 中选择命令。</translation>
+        </message>
+        <message>
+            <source>No terminal was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>未找到终端。请在 桌面首选项 → 桌面图标 中选择命令。</translation>
+        </message>
+        <message>
+            <source>Leave the command empty to keep the default action: Home opens ROX-Filer in your home folder; Browser opens the first one installed of essorabrowser, firefox, yandex-browser and other common browsers; Terminal opens the first one installed of essoraterm, lxterminal, urxvt and other common terminals; Trash opens the Trash in ROX-Filer. The icon can also be changed from the item's right-click menu.</source>
+            <translation>命令留空则保持默认操作：主目录会在 ROX-Filer 中打开您的主文件夹；浏览器会打开 essorabrowser、firefox、yandex-browser 及其他常见浏览器中第一个已安装的；终端会打开 essoraterm、lxterminal、urxvt 及其他常见终端中第一个已安装的；回收站会在 ROX-Filer 中打开回收站。也可以通过项目的右键菜单更改图标。</translation>
+        </message>
     </context>
     <context>
         <name>RoxController</name>
@@ -2727,6 +2767,17 @@ Total: %3 (%4 bytes)</source>
 %1</source>
             <translation>无法撤销：
 %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxAskpass</name>
+        <message>
+            <source>Password:</source>
+            <translation>密码：</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-QT (administrator)</source>
+            <translation>ROX-Filer2-QT（管理员）</translation>
         </message>
     </context>
 </TS>

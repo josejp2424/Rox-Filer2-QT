@@ -56,6 +56,10 @@
 #include <QScreen>
 #include <QShortcut>
 #include <QSpinBox>
+#include <QGridLayout>
+#include <QScrollArea>
+#include <QTabWidget>
+#include <QStandardPaths>
 #include <QKeySequence>
 #include <QSet>
 #include <QSettings>
@@ -376,6 +380,20 @@ DesktopShell::~DesktopShell() = default;
 bool DesktopShell::isSupported() const { return supported; }
 
 void DesktopShell::importGtkPreferencesOnce() {
+    // 1.0.21: Home and Trash commands were not imported before; bring them
+    // once also for desktops that already imported everything else.
+    if (!settings.value(QStringLiteral("desktop-shell/importedGTKCommands"), false).toBool()) {
+        const QSettings gtk(gtkSettingsPath, QSettings::IniFormat);
+        const QList<QPair<QString, QString>> commands = {
+            {QStringLiteral("DesktopIcons/HomeCommand"), QStringLiteral("homeCommand")},
+            {QStringLiteral("DesktopIcons/TrashCommand"), QStringLiteral("trashCommand")}
+        };
+        for (const auto &pair : commands) {
+            const QString name = QStringLiteral("desktop-shell/") + pair.second;
+            if (!settings.contains(name) && gtk.contains(pair.first)) settings.setValue(name, gtk.value(pair.first));
+        }
+        settings.setValue(QStringLiteral("desktop-shell/importedGTKCommands"), true);
+    }
     if (settings.value(QStringLiteral("desktop-shell/importedGTK"), false).toBool()) return;
     QSettings gtk(gtkSettingsPath, QSettings::IniFormat);
     const QList<QPair<QString, QString>> keys = {
@@ -393,8 +411,10 @@ void DesktopShell::importGtkPreferencesOnce() {
         {QStringLiteral("DesktopIcons/BrowserIcon"), QStringLiteral("browserIcon")},
         {QStringLiteral("DesktopIcons/ConsoleIcon"), QStringLiteral("consoleIcon")},
         {QStringLiteral("DesktopIcons/TrashIcon"), QStringLiteral("trashIcon")},
+        {QStringLiteral("DesktopIcons/HomeCommand"), QStringLiteral("homeCommand")},
         {QStringLiteral("DesktopIcons/BrowserCommand"), QStringLiteral("browserCommand")},
         {QStringLiteral("DesktopIcons/ConsoleCommand"), QStringLiteral("consoleCommand")},
+        {QStringLiteral("DesktopIcons/TrashCommand"), QStringLiteral("trashCommand")},
         {QStringLiteral("DesktopDrives/ShowRemovable"), QStringLiteral("showRemovable")},
         {QStringLiteral("DesktopDrives/ShowInternal"), QStringLiteral("showInternal")},
         {QStringLiteral("DesktopDrives/IconSize"), QStringLiteral("driveIconSize")},
@@ -728,43 +748,64 @@ QList<DesktopShell::Drive> DesktopShell::enumerateDrives() const {
     return result;
 }
 
-void DesktopShell::enumerate(QList<Entry> *result) const {
-    // Same fallback chains as the GTK3 desktop (g_themed_icon_append_name).
+namespace {
+struct BuiltinLook {
+    QStringList names;
+    QStyle::StandardPixmap fallback;
+};
+// Same fallback chains as the GTK3 desktop (g_themed_icon_append_name).
+BuiltinLook builtinLook(const QString &special)
+{
+    if (special == QStringLiteral("home"))
+        return {{QStringLiteral("user-home"), QStringLiteral("folder-home"), QStringLiteral("inode-directory"),
+                 QStringLiteral("folder")}, QStyle::SP_DirHomeIcon};
+    if (special == QStringLiteral("browser"))
+        return {{QStringLiteral("web-browser"), QStringLiteral("internet-web-browser"),
+                 QStringLiteral("applications-internet")}, QStyle::SP_FileIcon};
+    if (special == QStringLiteral("console"))
+        return {{QStringLiteral("utilities-terminal"), QStringLiteral("terminal"), QStringLiteral("xterm")},
+                QStyle::SP_FileIcon};
+    return {{QStringLiteral("user-trash"), QStringLiteral("trash-empty"), QStringLiteral("user-trash-full")},
+            QStyle::SP_TrashIcon};
+}
+} // namespace
+
+QIcon DesktopShell::builtinPicture(const QString &special, const QString &custom)
+{
+    const BuiltinLook look = builtinLook(special);
+    // A custom icon is an absolute file or a theme name, like in GTK3. A
+    // custom file that was removed falls back to the theme default.
+    if (!custom.isEmpty() && (!QDir::isAbsolutePath(custom) || QFileInfo::exists(custom))) {
+        const QIcon icon = themed(custom, look.fallback);
+        if (!icon.isNull()) return icon;
+    }
     // If the theme has none of the names, use Qt's built-in icon for that
     // role instead of a blank document.
+    for (const QString &name : look.names) {
+        if (QIcon::hasThemeIcon(name)) return QIcon::fromTheme(name);
+    }
+    return QApplication::style()->standardIcon(look.fallback);
+}
+
+void DesktopShell::enumerate(QList<Entry> *result) const {
     const auto addBuiltin = [&](const QString &enabled, const QString &key,
-                                const QString &label, const QStringList &names,
-                                QStyle::StandardPixmap fallback, const QString &uri) {
+                                const QString &label, const QString &uri) {
         if (!settings.value(QStringLiteral("desktop-shell/show") + enabled, true).toBool()) return;
         Entry e;
         e.key = uri;
         e.title = label;
         e.special = key;
         const QString custom = settings.value(QStringLiteral("desktop-shell/") + key + QStringLiteral("Icon")).toString();
-        if (!custom.isEmpty()) {
-            e.icon = custom;
-            e.picture = themed(custom, fallback);
-        } else {
-            e.icon = names.first();
-            e.picture = QApplication::style()->standardIcon(fallback);
-            for (const QString &name : names) {
-                if (QIcon::hasThemeIcon(name)) { e.picture = QIcon::fromTheme(name); break; }
-            }
-        }
+        e.icon = custom.isEmpty() ? builtinLook(key).names.first() : custom;
+        e.picture = builtinPicture(key, custom);
         result->append(e);
     };
-    addBuiltin(QStringLiteral("Home"), QStringLiteral("home"), tr("Home"),
-               {QStringLiteral("user-home"), QStringLiteral("folder-home"), QStringLiteral("inode-directory"),
-                QStringLiteral("folder")}, QStyle::SP_DirHomeIcon, fileUri(QDir::homePath()));
+    addBuiltin(QStringLiteral("Home"), QStringLiteral("home"), tr("Home"), fileUri(QDir::homePath()));
     addBuiltin(QStringLiteral("Browser"), QStringLiteral("browser"), tr("Browser"),
-               {QStringLiteral("web-browser"), QStringLiteral("internet-web-browser"),
-                QStringLiteral("applications-internet")}, QStyle::SP_FileIcon, QStringLiteral("rox-special://browser"));
+               QStringLiteral("rox-special://browser"));
     addBuiltin(QStringLiteral("Console"), QStringLiteral("console"), tr("Terminal"),
-               {QStringLiteral("utilities-terminal"), QStringLiteral("terminal"), QStringLiteral("xterm")},
-               QStyle::SP_FileIcon, QStringLiteral("rox-special://console"));
-    addBuiltin(QStringLiteral("Trash"), QStringLiteral("trash"), tr("Trash"),
-               {QStringLiteral("user-trash"), QStringLiteral("trash-empty"), QStringLiteral("user-trash-full")},
-               QStyle::SP_TrashIcon, QStringLiteral("trash:///"));
+               QStringLiteral("rox-special://console"));
+    addBuiltin(QStringLiteral("Trash"), QStringLiteral("trash"), tr("Trash"), QStringLiteral("trash:///"));
 
     QFileIconProvider iconProvider;
     QDir folder(desktopDir);
@@ -1031,8 +1072,16 @@ void DesktopShell::savePositions() {
 
 void DesktopShell::launch(const QString &command) {
     const QStringList argv = QProcess::splitCommand(command);
-    if (argv.isEmpty() || !QProcess::startDetached(argv.first(), argv.mid(1)))
+    if (argv.isEmpty() || !QProcess::startDetached(argv.first(), argv.mid(1), QDir::homePath()))
         QMessageBox::warning(this, tr("Unable to launch"), tr("Could not launch: %1").arg(command));
+}
+bool DesktopShell::launchFirst(const QStringList &programs, const QStringList &arguments) {
+    for (const QString &program : programs) {
+        if (!QStandardPaths::findExecutable(program).isEmpty() &&
+            QProcess::startDetached(program, arguments, QDir::homePath()))
+            return true;
+    }
+    return false;
 }
 bool DesktopShell::runTool(const QString &tool) {
     // Dialogs run from the event loop, after the requesting process got its
@@ -1060,18 +1109,58 @@ void DesktopShell::openFolder(const QString &folder) {
         QMessageBox::warning(this, tr("Unable to open"), tr("Could not open: %1").arg(folder));
 }
 void DesktopShell::openEntry(const Entry &e) {
+    // 1.0.21, as in Rox-Filer2 GTK3: each built-in item may run the user's
+    // own command (Desktop preferences → Desktop icons). Empty = default.
+    if (!e.special.isEmpty() && e.special != QStringLiteral("drive")) {
+        const QString custom = settings.value(QStringLiteral("desktop-shell/") + e.special +
+                                              QStringLiteral("Command")).toString().trimmed();
+        if (!custom.isEmpty()) { launch(custom); return; }
+    }
     if (e.special == QStringLiteral("home")) { openFolder(QDir::homePath()); return; }
+    // 1.0.22: fixed order of preference; the first one installed is used.
+    // Essora's own programs come first, then the user's choice in the
+    // system wrappers, then the common ones.
     if (e.special == QStringLiteral("browser")) {
-        launch(settings.value(QStringLiteral("desktop-shell/browserCommand"), QStringLiteral("defaultbrowser")).toString());
+        static const QStringList browsers = {
+            QStringLiteral("essorabrowser"), QStringLiteral("essora-browser"),
+            QStringLiteral("firefox"), QStringLiteral("firefox-esr"),
+            QStringLiteral("yandex-browser"), QStringLiteral("yandex-browser-stable"),
+            QStringLiteral("defaultbrowser"), QStringLiteral("x-www-browser"), QStringLiteral("sensible-browser"),
+            QStringLiteral("librewolf"), QStringLiteral("waterfox"), QStringLiteral("palemoon"),
+            QStringLiteral("chromium"), QStringLiteral("chromium-browser"), QStringLiteral("ungoogled-chromium"),
+            QStringLiteral("google-chrome"), QStringLiteral("google-chrome-stable"),
+            QStringLiteral("brave"), QStringLiteral("brave-browser"),
+            QStringLiteral("vivaldi"), QStringLiteral("vivaldi-stable"), QStringLiteral("opera"),
+            QStringLiteral("microsoft-edge"), QStringLiteral("microsoft-edge-stable"),
+            QStringLiteral("seamonkey"), QStringLiteral("falkon"), QStringLiteral("qutebrowser"),
+            QStringLiteral("epiphany"), QStringLiteral("midori"), QStringLiteral("netsurf-gtk"),
+            QStringLiteral("dillo")
+        };
+        if (!launchFirst(browsers))
+            QMessageBox::warning(this, tr("Browser"),
+                tr("No web browser was found. Choose a command in Desktop preferences → Desktop icons."));
         return;
     }
     if (e.special == QStringLiteral("console")) {
-        launch(settings.value(QStringLiteral("desktop-shell/consoleCommand"), QStringLiteral("essoraterm")).toString());
+        static const QStringList terminals = {
+            QStringLiteral("essoraterm"), QStringLiteral("lxterminal"), QStringLiteral("urxvt"),
+            QStringLiteral("defaultterminal"), QStringLiteral("x-terminal-emulator"),
+            QStringLiteral("rxvt"), QStringLiteral("sakura"), QStringLiteral("xfce4-terminal"),
+            QStringLiteral("mate-terminal"), QStringLiteral("qterminal"), QStringLiteral("konsole"),
+            QStringLiteral("terminator"), QStringLiteral("tilix"), QStringLiteral("alacritty"),
+            QStringLiteral("kitty"), QStringLiteral("foot"), QStringLiteral("wezterm"),
+            QStringLiteral("gnome-terminal"), QStringLiteral("st"), QStringLiteral("xterm")
+        };
+        if (!launchFirst(terminals))
+            QMessageBox::warning(this, tr("Terminal"),
+                tr("No terminal was found. Choose a command in Desktop preferences → Desktop icons."));
         return;
     }
     if (e.special == QStringLiteral("trash")) {
-        if (!QDesktopServices::openUrl(QUrl(QStringLiteral("trash:///"))))
-            QMessageBox::warning(this, tr("Trash"), tr("No application handles the Trash URL."));
+        // Like GTK3 (rox_trash_open): the Trash opens in ROX-Filer itself.
+        const QString trashFiles = QDir::homePath() + QStringLiteral("/.local/share/Trash/files");
+        QDir().mkpath(trashFiles);
+        openFolder(trashFiles);
         return;
     }
     if (e.special == QStringLiteral("drive")) { operateDrive(e.drive, QStringLiteral("open")); return; }
@@ -1307,11 +1396,15 @@ void DesktopShell::wallpaperDialog() {
     layout->addWidget(buttons);
     dialog.exec();
 }
-void DesktopShell::settingsDialog() {
+void DesktopShell::settingsDialog(int page) {
     QDialog dialog(this);
     dialog.setWindowTitle(tr("ROX-Filer2-Qt Desktop preferences"));
-    dialog.resize(500, 440);
+    dialog.resize(640, 560);
     auto *layout = new QVBoxLayout(&dialog);
+    auto *pages = new QTabWidget(&dialog);
+    layout->addWidget(pages, 1);
+    auto *generalPage = new QWidget;
+    auto *generalLayout = new QVBoxLayout(generalPage);
     auto *form = new QFormLayout;
     auto *showHome = new QCheckBox(tr("Show Home"), &dialog);
     auto *showBrowser = new QCheckBox(tr("Show Browser"), &dialog);
@@ -1334,6 +1427,10 @@ void DesktopShell::settingsDialog() {
     for (const auto &toggle : toggles) {
         toggle.first->setChecked(settings.value(QStringLiteral("desktop-shell/") + toggle.second,
             toggle.second != QStringLiteral("singleClick")).toBool());
+        // The four built-in items get their own rows in "Desktop icons".
+        if (toggle.first == showHome || toggle.first == showBrowser ||
+            toggle.first == showConsole || toggle.first == showTrash)
+            continue;
         form->addRow(toggle.first);
     }
     auto *size = new QComboBox(&dialog);
@@ -1389,10 +1486,118 @@ void DesktopShell::settingsDialog() {
     syncGroup(groupLayout->isChecked());
     connect(groupLayout, &QCheckBox::toggled, &dialog, syncGroup);
     form->addRow(sonicMode);
-    layout->addLayout(form);
+    generalLayout->addLayout(form);
     auto *wallpaperButton = new QPushButton(tr("Change wallpaper…"), &dialog);
     connect(wallpaperButton, &QPushButton::clicked, &dialog, [this] { wallpaperDialog(); });
-    layout->addWidget(wallpaperButton);
+    generalLayout->addWidget(wallpaperButton);
+    generalLayout->addStretch(1);
+    auto *generalScroll = new QScrollArea;
+    generalScroll->setWidgetResizable(true);
+    generalScroll->setFrameShape(QFrame::NoFrame);
+    generalScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    generalScroll->setWidget(generalPage);
+    pages->addTab(generalScroll, tr("General"));
+
+    // 1.0.21 — "Desktop icons", as in Rox-Filer2 GTK3: for Home, Browser,
+    // Terminal and Trash choose whether it is shown, its icon and the
+    // command it runs. An empty command keeps the default action.
+    struct BuiltinRow {
+        QString special;
+        QCheckBox *show = nullptr;
+        QLabel *preview = nullptr;
+        QLineEdit *command = nullptr;
+        QString icon;
+    };
+    BuiltinRow rows[4] = {
+        {QStringLiteral("home"), showHome, nullptr, nullptr, QString()},
+        {QStringLiteral("browser"), showBrowser, nullptr, nullptr, QString()},
+        {QStringLiteral("console"), showConsole, nullptr, nullptr, QString()},
+        {QStringLiteral("trash"), showTrash, nullptr, nullptr, QString()}
+    };
+    auto *iconsPage = new QWidget;
+    auto *iconsLayout = new QVBoxLayout(iconsPage);
+    auto *grid = new QGridLayout;
+    grid->setHorizontalSpacing(8);
+    grid->setVerticalSpacing(6);
+    grid->setColumnStretch(1, 1);
+    const auto paintPreview = [](BuiltinRow *row) {
+        row->preview->setPixmap(builtinPicture(row->special, row->icon).pixmap(32, 32));
+    };
+    for (int i = 0; i < 4; ++i) {
+        BuiltinRow *row = &rows[i];
+        row->icon = settings.value(QStringLiteral("desktop-shell/") + row->special + QStringLiteral("Icon")).toString();
+        row->preview = new QLabel(iconsPage);
+        row->preview->setFixedSize(36, 36);
+        row->preview->setAlignment(Qt::AlignCenter);
+        paintPreview(row);
+        auto *chooseIcon = new QPushButton(tr("Choose icon…"), iconsPage);
+        auto *resetIcon = new QPushButton(tr("Use default icon"), iconsPage);
+        row->command = new QLineEdit(iconsPage);
+        row->command->setPlaceholderText(tr("(use default)"));
+        row->command->setText(settings.value(QStringLiteral("desktop-shell/") + row->special +
+                                             QStringLiteral("Command")).toString());
+        row->command->setClearButtonEnabled(true);
+        auto *browse = new QPushButton(tr("Browse…"), iconsPage);
+        auto *commandLabel = new QLabel(tr("Command:"), iconsPage);
+        commandLabel->setBuddy(row->command);
+        const int r = i * 3;
+        grid->addWidget(row->preview, r, 0, 2, 1, Qt::AlignTop);
+        grid->addWidget(row->show, r, 1);
+        grid->addWidget(chooseIcon, r, 2);
+        grid->addWidget(resetIcon, r, 3);
+        auto *commandRow = new QHBoxLayout;
+        commandRow->addWidget(commandLabel);
+        commandRow->addWidget(row->command, 1);
+        commandRow->addWidget(browse);
+        grid->addLayout(commandRow, r + 1, 1, 1, 3);
+        if (i < 3) grid->setRowMinimumHeight(r + 2, 10);
+        connect(chooseIcon, &QPushButton::clicked, &dialog, [&dialog, row, paintPreview] {
+            QString folder = QStringLiteral("/usr/share/pixmaps");
+            if (QDir::isAbsolutePath(row->icon) && QFileInfo(QFileInfo(row->icon).absolutePath()).isDir())
+                folder = QFileInfo(row->icon).absolutePath();
+            else if (!QFileInfo(folder).isDir())
+                folder = QDir::homePath();
+            const QString chosen = QFileDialog::getOpenFileName(&dialog, tr("Choose icon"), folder,
+                tr("Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)"));
+            if (chosen.isEmpty()) return;
+            row->icon = chosen;
+            paintPreview(row);
+        });
+        connect(resetIcon, &QPushButton::clicked, &dialog, [row, paintPreview] {
+            row->icon.clear();
+            paintPreview(row);
+        });
+        connect(browse, &QPushButton::clicked, &dialog, [&dialog, row] {
+            const QString folder = QFileInfo(QStringLiteral("/usr/bin")).isDir() ? QStringLiteral("/usr/bin")
+                                                                                 : QDir::homePath();
+            const QString chosen = QFileDialog::getOpenFileName(&dialog, tr("Choose command"), folder);
+            if (chosen.isEmpty()) return;
+            // QProcess::splitCommand() rules: quote a path that has spaces.
+            QString quoted = chosen;
+            if (quoted.contains(QLatin1Char(' ')) || quoted.contains(QLatin1Char('\t')))
+                quoted = QLatin1Char('"') + quoted + QLatin1Char('"');
+            row->command->setText(quoted);
+        });
+    }
+    iconsLayout->addLayout(grid);
+    auto *iconsNote = new QLabel(tr("Leave the command empty to keep the default action: Home opens ROX-Filer in "
+                                    "your home folder; Browser opens the first one installed of essorabrowser, "
+                                    "firefox, yandex-browser and other common browsers; Terminal opens the first "
+                                    "one installed of essoraterm, lxterminal, urxvt and other common terminals; "
+                                    "Trash opens the Trash in ROX-Filer. The icon can also be changed from the "
+                                    "item's right-click menu."), iconsPage);
+    iconsNote->setWordWrap(true);
+    iconsNote->setForegroundRole(QPalette::PlaceholderText);
+    iconsLayout->addSpacing(8);
+    iconsLayout->addWidget(iconsNote);
+    iconsLayout->addStretch(1);
+    auto *iconsScroll = new QScrollArea;
+    iconsScroll->setWidgetResizable(true);
+    iconsScroll->setFrameShape(QFrame::NoFrame);
+    iconsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    iconsScroll->setWidget(iconsPage);
+    pages->addTab(iconsScroll, tr("Desktop icons"));
+    pages->setCurrentIndex(qBound(0, page, pages->count() - 1));
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -1401,6 +1606,15 @@ void DesktopShell::settingsDialog() {
     savePositions();
     for (const auto &toggle : toggles)
         settings.setValue(QStringLiteral("desktop-shell/") + toggle.second, toggle.first->isChecked());
+    for (const BuiltinRow &row : rows) {
+        const QString iconKey = QStringLiteral("desktop-shell/") + row.special + QStringLiteral("Icon");
+        const QString commandKey = QStringLiteral("desktop-shell/") + row.special + QStringLiteral("Command");
+        if (row.icon.isEmpty()) settings.remove(iconKey);
+        else settings.setValue(iconKey, row.icon);
+        const QString command = row.command->text().trimmed();
+        if (command.isEmpty()) settings.remove(commandKey);
+        else settings.setValue(commandKey, command);
+    }
     settings.setValue(QStringLiteral("desktop-shell/iconSize"), size->currentData());
     // A fractional XPos/YPos imported from GTK3 is kept unless the corner is
     // changed here; picking a corner resets the anchor to that corner.
@@ -1536,6 +1750,7 @@ void DesktopShell::showContextMenu(const QPoint &point) {
         QAction *rename = nullptr;
         QAction *changeIcon = nullptr;
         QAction *resetIcon = nullptr;
+        QAction *customize = nullptr;
         if (entry.special == QStringLiteral("drive")) {
             if (!entry.drive.image) {
                 mount = menu.addAction(tr("Mount"));
@@ -1553,11 +1768,17 @@ void DesktopShell::showContextMenu(const QPoint &point) {
             resetIcon = menu.addAction(tr("Use default icon"));
             resetIcon->setEnabled(!entry.special.isEmpty() || settings.contains(
                 QStringLiteral("desktop-shell/iconOverrides/") + keyOf(entry.key)));
+            if (!entry.special.isEmpty())
+                customize = menu.addAction(themed(QStringLiteral("preferences-desktop")), tr("Icon and command…"));
         }
         QAction *chosen = menu.exec(icons->viewport()->mapToGlobal(point));
+        // Closing the menu returns nullptr, which is also the value of every
+        // action this item does not have (mount, customize…).
+        if (!chosen) return;
         if (chosen == open) openEntry(entry);
         else if (chosen == mount) operateDrive(entry.drive, QStringLiteral("mount"));
         else if (chosen == unmount) operateDrive(entry.drive, QStringLiteral("unmount"));
+        else if (chosen == customize) settingsDialog(1);
         else if (chosen == changeIcon) {
             const QString selected = QFileDialog::getOpenFileName(this, tr("Choose icon"), QDir::homePath(),
                 tr("Images (*.png *.svg *.jpg *.jpeg *.webp *.xpm)"));

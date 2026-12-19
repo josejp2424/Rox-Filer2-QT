@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(RoxFiler2QT VERSION 1.0.20 LANGUAGES C CXX)
+project(RoxFiler2QT VERSION 1.0.22 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -131,6 +131,7 @@ install(FILES ${ROX_QT_QM_FILES} DESTINATION share/rox-filer2-qt/translations)
 install(DIRECTORY resources/help/ DESTINATION share/rox-filer2-qt/help)
 install(TARGETS rox-qt-mount-helper rox-qt-root-launcher rox-qt-smb-helper
     RUNTIME DESTINATION /usr/lib/rox-filer2-qt)
+install(PROGRAMS data/rox-qt-askpass DESTINATION /usr/lib/rox-filer2-qt)
 install(PROGRAMS data/roxfiler-qt-root data/qt-polkit-session
     DESTINATION /usr/bin)
 install(DIRECTORY data/polkit/ DESTINATION /usr/share/polkit-1/actions FILES_MATCHING PATTERN "*.policy")

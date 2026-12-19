@@ -112,10 +112,14 @@ static size_t env_request_count;
 
 static struct passwd *caller_passwd(void)
 {
+    /* pkexec sets PKEXEC_UID; sudo (1.0.22 fallback) sets SUDO_UID. Both are
+     * set by the setuid program itself, not by the unprivileged caller. */
     const char *uid_text = getenv("PKEXEC_UID");
     char *end = NULL;
     unsigned long raw_uid;
 
+    if (!uid_text || !*uid_text)
+        uid_text = getenv("SUDO_UID");
     if (!uid_text || !*uid_text)
         return NULL;
     errno = 0;
@@ -521,7 +525,7 @@ static void preserve_caller_xauthority(void)
 
     /* pkexec with allow_gui=true preserves XAUTHORITY when the session sets
      * it explicitly. Traditional X11 sessions often leave it unset and rely
-     * on ~/.Xauthority, so derive that path from PKEXEC_UID before HOME is
+     * on ~/.Xauthority, so derive that path from PKEXEC_UID/SUDO_UID before HOME is
      * switched to /root. */
     if (current && *current)
         return;
@@ -567,7 +571,7 @@ int main(int argc, char **argv)
     int i;
 
     if (geteuid() != 0) {
-        fprintf(stderr, "rox-qt-root-launcher must be run as root through pkexec.\n");
+        fprintf(stderr, "rox-qt-root-launcher must be run as root through pkexec or sudo.\n");
         return 1;
     }
     for (i = 1; i < argc; ++i) {

@@ -2585,6 +2585,46 @@ Total: %3 (%4 bytes)</source>
             <source>No images found in %1.</source>
             <translation>لم يتم العثور على صور في %1.</translation>
         </message>
+        <message>
+            <source>General</source>
+            <translation>عام</translation>
+        </message>
+        <message>
+            <source>Desktop icons</source>
+            <translation>أيقونات سطح المكتب</translation>
+        </message>
+        <message>
+            <source>Choose icon…</source>
+            <translation>اختيار أيقونة…</translation>
+        </message>
+        <message>
+            <source>(use default)</source>
+            <translation>(استخدام الافتراضي)</translation>
+        </message>
+        <message>
+            <source>Command:</source>
+            <translation>الأمر:</translation>
+        </message>
+        <message>
+            <source>Choose command</source>
+            <translation>اختيار أمر</translation>
+        </message>
+        <message>
+            <source>Icon and command…</source>
+            <translation>الأيقونة والأمر…</translation>
+        </message>
+        <message>
+            <source>No web browser was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>لم يُعثر على متصفح ويب. اختر أمرًا في تفضيلات سطح المكتب ← أيقونات سطح المكتب.</translation>
+        </message>
+        <message>
+            <source>No terminal was found. Choose a command in Desktop preferences → Desktop icons.</source>
+            <translation>لم يُعثر على طرفية. اختر أمرًا في تفضيلات سطح المكتب ← أيقونات سطح المكتب.</translation>
+        </message>
+        <message>
+            <source>Leave the command empty to keep the default action: Home opens ROX-Filer in your home folder; Browser opens the first one installed of essorabrowser, firefox, yandex-browser and other common browsers; Terminal opens the first one installed of essoraterm, lxterminal, urxvt and other common terminals; Trash opens the Trash in ROX-Filer. The icon can also be changed from the item's right-click menu.</source>
+            <translation>اترك الأمر فارغًا للإبقاء على الإجراء الافتراضي: المنزل يفتح ROX-Filer في مجلدك الشخصي؛ والمتصفح يفتح أول متصفح مثبّت من بين essorabrowser وfirefox وyandex-browser ومتصفحات شائعة أخرى؛ والطرفية تفتح أول طرفية مثبّتة من بين essoraterm وlxterminal وurxvt وطرفيات شائعة أخرى؛ وسلة المهملات تفتح السلة في ROX-Filer. يمكن أيضًا تغيير الأيقونة من قائمة النقر بزر الفأرة الأيمن على العنصر.</translation>
+        </message>
     </context>
     <context>
         <name>RoxController</name>
@@ -2737,6 +2777,17 @@ Total: %3 (%4 bytes)</source>
 %1</source>
             <translation>تعذّر التراجع:
 %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RoxAskpass</name>
+        <message>
+            <source>Password:</source>
+            <translation>كلمة المرور:</translation>
+        </message>
+        <message>
+            <source>ROX-Filer2-QT (administrator)</source>
+            <translation>ROX-Filer2-QT (المسؤول)</translation>
         </message>
     </context>
 </TS>

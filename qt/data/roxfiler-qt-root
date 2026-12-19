@@ -1,8 +1,15 @@
 #!/bin/sh
-# ROX-Filer2-QT: launch a separate graphical root process with Polkit.
+# ROX-Filer2-QT: launch a separate graphical root process.
 # The privileged helper only starts /usr/bin/rox-filer2-qt.
+#
+# 1.0.22: Polkit (pkexec) is tried first, as before. When it cannot be used
+# (no pkexec, polkitd not running, no authentication agent: common on Void),
+# sudo is used with a graphical password dialog (rox-qt-askpass).
+# ROX_QT_ROOT_METHOD=pkexec or sudo forces one method; default: auto.
 set -eu
 HELPER=/usr/lib/rox-filer2-qt/rox-qt-root-launcher
+ASKPASS=/usr/lib/rox-filer2-qt/rox-qt-askpass
+method=${ROX_QT_ROOT_METHOD:-auto}
 if [ ! -x "$HELPER" ]; then
     echo "ROX-Filer2-QT root helper is missing: $HELPER" >&2
     exit 127
@@ -14,10 +21,31 @@ fi
 if [ "$(id -u)" -eq 0 ]; then
     exec "$HELPER" "$@"
 fi
-if ! command -v pkexec >/dev/null 2>&1; then
-    echo "pkexec is required for ROX-Filer2-QT root mode." >&2
-    exit 127
-fi
+case "$method" in
+    auto|pkexec|sudo) ;;
+    *) echo "ROX_QT_ROOT_METHOD must be auto, pkexec or sudo." >&2; exit 2 ;;
+esac
+
+# Launched from a menu nobody sees stderr: also show a notification.
+report() {
+    echo "roxfiler-qt-root: $1" >&2
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -i rox-filer2-qt-root "ROX-Filer2-QT" "$1" 2>/dev/null && return 0
+    fi
+    if command -v xmessage >/dev/null 2>&1; then
+        xmessage -center "ROX-Filer2-QT: $1" >/dev/null 2>&1 &
+    fi
+    return 0
+}
+
+# pkexec only works with the polkitd daemon running.
+polkit_usable() {
+    command -v pkexec >/dev/null 2>&1 || return 1
+    if command -v pgrep >/dev/null 2>&1; then
+        pgrep -x polkitd >/dev/null 2>&1 || pgrep -f '[/]polkitd( |$)' >/dev/null 2>&1 || return 1
+    fi
+    return 0
+}
 
 # pkexec scrubs the environment, so the elevated Qt would lose the session's
 # theme.  Forward only the theme-related variables of THIS session; the helper
@@ -88,4 +116,47 @@ fi
 if [ -n "$dir" ]; then
     set -- "$@" -- "$dir"
 fi
-exec pkexec "$HELPER" "$@"
+
+if [ "$method" != sudo ]; then
+    if polkit_usable; then
+        status=0
+        pkexec "$HELPER" "$@" || status=$?
+        case "$status" in
+            0) exit 0 ;;
+            126) exit 126 ;;   # the Polkit dialog was cancelled
+            127) ;;            # not authorized, no agent or Polkit error: try sudo
+            *) report "The administrator window could not be started (pkexec: $status)."; exit "$status" ;;
+        esac
+        [ "$method" = pkexec ] && { report "Polkit did not authorize the administrator window."; exit 127; }
+        echo "roxfiler-qt-root: pkexec failed (127); trying sudo." >&2
+    elif [ "$method" = pkexec ]; then
+        report "pkexec or the polkitd service is not available."
+        exit 127
+    fi
+fi
+
+if command -v sudo >/dev/null 2>&1 && [ -x "$ASKPASS" ]; then
+    # sudo keeps DISPLAY and XAUTHORITY by default; the helper derives
+    # ~/.Xauthority from SUDO_UID when XAUTHORITY is not set.
+    if [ -z "${SUDO_ASKPASS-}" ] || [ ! -x "$SUDO_ASKPASS" ]; then
+        SUDO_ASKPASS=$ASKPASS
+    fi
+    export SUDO_ASKPASS
+    # rox-qt-askpass writes "cancel" here when its dialog is closed, so a
+    # cancelled password prompt ends quietly instead of reporting an error.
+    ROX_QT_ASKPASS_STATUS=$(mktemp "${TMPDIR:-/tmp}/rox-qt-askpass.XXXXXX" 2>/dev/null) || ROX_QT_ASKPASS_STATUS=
+    export ROX_QT_ASKPASS_STATUS
+    status=0
+    sudo -A -- "$HELPER" "$@" || status=$?
+    cancelled=
+    if [ -n "$ROX_QT_ASKPASS_STATUS" ]; then
+        [ "$(cat "$ROX_QT_ASKPASS_STATUS" 2>/dev/null)" = cancel ] && cancelled=1
+        rm -f "$ROX_QT_ASKPASS_STATUS"
+    fi
+    [ "$status" -eq 0 ] && exit 0
+    [ -n "$cancelled" ] && exit "$status"
+    report "sudo could not open the administrator window. Your user must be allowed to use sudo, or Polkit must be running (polkitd and an authentication agent)."
+    exit "$status"
+fi
+report "Administrator rights are not available: install Polkit (pkexec, polkitd and an authentication agent) or sudo."
+exit 127

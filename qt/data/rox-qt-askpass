@@ -1,0 +1,5 @@
+#!/bin/sh
+# ROX-Filer2-QT 1.0.22: graphical SUDO_ASKPASS used by roxfiler-qt-root when
+# Polkit cannot be used. sudo runs it as the calling user with the prompt as
+# its argument; it prints the password on stdout for sudo only.
+exec /usr/bin/rox-filer2-qt --askpass "$@"
